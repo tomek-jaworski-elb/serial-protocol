@@ -60,6 +60,7 @@ public class SecurityConfig {
                                 // Replay is open to OPERATOR; this must stay above the USER catch-all (PDF export, HEAD, future paths).
                                 .requestMatchers(HttpMethod.GET, "/tracks", "/tracks/api/**").hasRole(SecurityRoles.ROLE_OPERATOR.getName())
                                 .requestMatchers("/tracks/**").hasRole(SecurityRoles.ROLE_USER.getName())
+                                .requestMatchers("/sync/**").hasRole(SecurityRoles.ROLE_USER.getName())
                                 .requestMatchers("/admin/**").hasRole(SecurityRoles.ROLE_ADMIN.getName())
                                 .requestMatchers("/account/**").authenticated()
                                 .anyRequest().permitAll()
