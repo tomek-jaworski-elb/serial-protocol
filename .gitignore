@@ -45,3 +45,7 @@ build/
 ### deploy ###
 /deploy/deploy.conf
 /deploy/.known_hosts
+### Synchronisation files ###
+/sync-backups/
+*.sync
+*.bak
