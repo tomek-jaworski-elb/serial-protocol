@@ -14,6 +14,11 @@ services:
             - TRACKS_LOG_ZONE=UTC
             # Sync backups (docs/sync-spec.md) outlive the container on the volume below.
             - SYNC_BACKUP_DIR=/app/sync-backups
+            # Per computer, from a .env file next to this one (docs/sync-howto.md § Settings).
+            # Unset, the node name falls back to the host name, which in Docker is the container id.
+            - SYNC_NODE_NAME=${SYNC_NODE_NAME:-}
+            - SYNC_MODE=${SYNC_MODE:-ACTIVE}
+            - SYNC_BACKUP_KEEP=${SYNC_BACKUP_KEEP:-20}
         ports:
             - "8081:443"
         networks:

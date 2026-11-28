@@ -45,6 +45,8 @@ build/
 ### deploy ###
 /deploy/deploy.conf
 /deploy/.known_hosts
+# Per-computer docker compose settings (SYNC_NODE_NAME, ...)
+/.env
 ### Synchronisation files ###
 /sync-backups/
 *.sync

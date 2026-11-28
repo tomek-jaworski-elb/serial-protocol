@@ -126,4 +126,6 @@ Running `--rollback` again switches back to the newer image, because each rollba
 - `another deploy is running`: a live deploy holds the lock. A lock left by a killed deploy is cleared automatically.
 - `device /dev/... does not exist`: the compose file maps a serial device this host does not have.
   Edit `docker-compose.yml` in the repo and deploy with `--update-compose`.
+- Per-server settings (`SYNC_NODE_NAME`, `SYNC_MODE`, `SYNC_BACKUP_KEEP`) go in `DIR/.env`, not in
+  `docker-compose.yml`; compose reads it from the project directory and a deploy leaves it alone.
 - Logs of every run are in `DIR/deploy-logs/`, and `--status` shows what runs now.
