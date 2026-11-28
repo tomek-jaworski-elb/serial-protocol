@@ -145,3 +145,14 @@ after an update; that is the program being careful, not a fault.
 | `SYNC_BACKUP_KEEP` | `20` | how many backups to keep, `0` = all |
 
 Changing any of them needs a restart.
+
+In Docker, set them in a `.env` file next to `docker-compose.yml`: in the repo folder for
+`docker compose up`, in the deploy folder on the server for `deploy/`. A deploy never touches
+that file. Give each computer its own name, otherwise the reports and file names show the
+container id, which changes with every rebuild:
+
+```
+SYNC_NODE_NAME=office
+```
+
+`SYNC_BACKUP_DIR` is fixed by `docker-compose.yml` to the backup volume.
