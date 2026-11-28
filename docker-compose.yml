@@ -28,7 +28,7 @@ services:
           interval: 5s
           timeout: 5s
           retries: 3
-          start_period: 10s
+          start_period: 20s
         volumes:
             - logs:/app/logs
             - sync-backups:/app/sync-backups
@@ -75,7 +75,7 @@ services:
         interval: 5s
         timeout: 5s
         retries: 3
-        start_period: 10s
+        start_period: 30s
       logging:
         driver: "json-file"
         options:
