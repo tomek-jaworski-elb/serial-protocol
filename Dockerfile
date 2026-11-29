@@ -8,7 +8,8 @@ WORKDIR /app
 # Create non-root user with home directory.
 # No setcap for ports 443 and 80 (server.port, server.http.ports): Docker 20.10+ on Linux 4.11+ sets
 # net.ipv4.ip_unprivileged_port_start=0 in every container with its own network namespace, so aisuser
-# may bind them (not under network_mode: host). deploy-remote.sh refuses a server without that.
+# may bind them. deploy-remote.sh refuses an older kernel or engine; it cannot catch a compose
+# `network_mode: host` or a `sysctls:` override of that value, so keep both out of docker-compose.yml.
 RUN useradd -m -s /usr/sbin/nologin aisuser && \
     mkdir -p /app/logs /app/cert /app/sync-backups
 
