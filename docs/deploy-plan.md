@@ -108,6 +108,7 @@ Extra commands:
    - `docker compose version` is v2.
    - Free space: at least 2 GB in `DIR` and in Docker's root dir (`docker info` `DockerRootDir`).
    - The `/dev/tty*` devices from the compose file exist. Without them `docker create` fails, so a missing device aborts the run.
+   - Deploy only (not rollback): `/proc/sys/net/ipv4/ip_unprivileged_port_start` exists (Linux 4.11+) and the Docker Engine is 20.10+. The image has no setcap, so the non-root app binds 443 and 80 only through that sysctl.
 3. **Project name.**
    - Read the `com.docker.compose.project` label from `serial-ports-server`, or from `mariadb` if the app container is absent.
    - Otherwise use `DIR/.project`, otherwise `serial-protocol`. Save the result to `.project`.
@@ -155,7 +156,7 @@ Extra commands:
 
 | # | Stage | Done when |
 |---|---|---|
-| 0 | **Spike, no code.** On the server or a VM: Docker and Compose v2 for the login user, `netcat` in the image (the package provides `nc`), measured start time, access to Docker Hub. On Windows 11: `ssh` prompts for the password with stdin redirected by `cmd <`, bytes reach the server intact (sha256), `tar.exe` flags work. | Findings recorded; the Windows transport chosen. |
+| 0 | **Spike, no code.** On the server or a VM: Docker and Compose v2 for the login user, `netcat` in the image (the package provides `nc`; superseded: the healthcheck now uses bash `/dev/tcp` and the image has no netcat), measured start time, access to Docker Hub. On Windows 11: `ssh` prompts for the password with stdin redirected by `cmd <`, bytes reach the server intact (sha256), `tar.exe` flags work. | Findings recorded; the Windows transport chosen. |
 | 1 | `deploy-remote.sh`, run by hand on a server with a manually unpacked archive. | First install, update, a broken jar with rollback, a missing device, a held or stale lock, a dropped SSH session during the swap. |
 | 2 | `deploy.sh`, `deploy.conf.example`, `.gitignore`, `.gitattributes`. | Full deploy from Linux with one password prompt; `--password` rejected. |
 | 3 | `deploy.ps1`. | Full deploy from Windows 11, from a path with a space; the jar's sha256 matches on the server. |
