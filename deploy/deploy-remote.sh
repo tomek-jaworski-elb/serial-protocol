@@ -249,6 +249,9 @@ do_deploy() {
 
     # Files go in only after a good build.
     mkdir -p "$DIR/cert"
+    # Hull size override dir (bind-mounted at /app/config). Created here so Docker does not make it
+    # root-owned; 755 despite umask 077 so aisuser in the container can read it. Never touched again.
+    [ -d "$DIR/config" ] || { mkdir "$DIR/config" && chmod 755 "$DIR/config"; }
     rm -f "$DIR/docker-compose.yml.prev"
     [ -f "$DIR/docker-compose.yml" ] && cp "$DIR/docker-compose.yml" "$DIR/docker-compose.yml.prev"
     cp "$INC/docker-compose.yml" "$DIR/docker-compose.yml"

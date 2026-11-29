@@ -1,5 +1,6 @@
 package com.jaworski.serialprotocol.controller.web;
 
+import com.jaworski.serialprotocol.dto.Models;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
@@ -8,6 +9,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Shared helpers for the tests that assert on rendered markup.
@@ -55,5 +58,19 @@ final class MarkupSupport {
     /** The source of a file under {@code static/}, e.g. {@code js/tracks-script.js}. */
     static String staticSource(String path) throws IOException {
         return new ClassPathResource("static/" + path).getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    /** The page defines SHIP_HULLS (JSON for every ship id, as a JS string) before the geometry script loads. */
+    static void assertHullsDefinedBefore(String html) {
+        int definition = html.indexOf("const SHIP_HULLS = Object.freeze(JSON.parse(");
+        int script = html.indexOf("/js/common/ship-geometry.js");
+        assertThat(definition).isPositive().isLessThan(script);
+        int end = html.indexOf("\n", definition);
+        String line = html.substring(definition, end == -1 ? html.length() : end).strip();
+        // the whole statement survives inlining: one JS string literal, both calls closed
+        assertThat(line).matches("const SHIP_HULLS = Object\\.freeze\\(JSON\\.parse\\(\"\\{[^\"]*(\\\\\"[^\"]*)*\\}\"\\)\\);");
+        for (var model : Models.values()) {
+            assertThat(line).contains("\\\"" + model.getId() + "\\\":{\\\"scale\\\":");
+        }
     }
 }

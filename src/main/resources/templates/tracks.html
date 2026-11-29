@@ -183,6 +183,10 @@
 <footer th:replace="~{fragment::footer}"></footer>
 <script type="text/javascript" th:src="@{/js/konva-10_3_2/konva.min.js}"></script>
 <script type="text/javascript" th:src="@{/flatpickr/flatpickr.min.js}"></script>
+<script th:inline="javascript">
+    // Hull sizes from ship-hulls.yml.
+    const SHIP_HULLS = Object.freeze(JSON.parse(/*[[${shipHullsJson}]]*/ '{}'));
+</script>
 <script type="text/javascript" th:src="@{/js/common/ship-geometry.js}"></script>
 <script type="text/javascript" th:src="@{/js/common/map-image.js}"></script>
 <script type="text/javascript" th:src="@{/js/common/stage-pinch.js}"></script>

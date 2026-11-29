@@ -367,7 +367,7 @@ class ChartShipListTest {
      *
      * <p>The lookbehind is load-bearing, exactly as in {@link #SCRIPT_INDICATOR_ID}: without it the
      * function's own declaration matches too, and its parameter list is
-     * {@code (x, y, scale, angle, yy, xx, pp)} — no {@code cfg.scale} in sight — so the test fails
+     * {@code (x, y, scale, angle, yy, xx, shift)} — no {@code cfg.scale} in sight — so the test fails
      * on the one line that could never be wrong.</p>
      */
     private static final Pattern HULL_VERTEX_CALL =
@@ -556,6 +556,16 @@ class ChartShipListTest {
         // renders but the script never looks up is an element nothing will ever update. Checking
         // a single direction catches only one of those two identical-looking silent failures.
         assertThat(inHtml).isEqualTo(inScript);
+    }
+
+    @Test
+    void theHullSizesAreRenderedBeforeTheGeometryScript() throws Exception {
+        MarkupSupport.assertHullsDefinedBefore(chartHtml());
+    }
+
+    @Test
+    void theGeometryFileDefinesNoHullSizes() throws Exception {
+        assertThat(geometrySource()).doesNotContain("SHIP_HULLS = ").doesNotContain("shipParams");
     }
 
     // --- helpers ---

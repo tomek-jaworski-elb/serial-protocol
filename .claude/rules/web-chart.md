@@ -31,7 +31,7 @@ A single Konva stage with four layers bottom-to-top: map image → tracks → sh
 
 The stage size comes from a `ResizeObserver` on `.canvas-container`, never from `window` `resize`: a container change without a window `resize` left the stage stale, and iOS Safari is suspected (not yet confirmed on a device) of causing exactly that on rotation. Keep that box sized by CSS alone, or the observer feeds back into itself. Crossing the 992 px breakpoint closes the ship list sheet, and a two-finger `touchstart` resets the pinch distance (`bindStagePinch()` lives in `static/js/common/stage-pinch.js`, shared with `/tracks`).
 
-Hull size is fixed in map coordinates (`SHIP_HULLS[id].scale` in `static/js/common/ship-geometry.js`, copied into `modelsConfig`) and must never be derived from the live stage scale. The tooltip layer, by contrast, is counter-scaled to keep a constant on-screen size.
+Hull size is fixed in map coordinates (`SHIP_HULLS[id].scale`, defined by the page from `ship-hulls.yml`, copied into `modelsConfig`) and must never be derived from the live stage scale. The tooltip layer, by contrast, is counter-scaled to keep a constant on-screen size.
 
 ### Follow mode
 Full reference: [`docs/follow-mode-spec.md`](docs/follow-mode-spec.md). Toggling a ship in the list makes the camera hold that ship, with the chart turned so its course (COG, default) or heading (HDG) points up.

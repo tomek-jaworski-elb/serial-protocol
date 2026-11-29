@@ -232,6 +232,8 @@
     // Below this speed a course over ground is meaningless and the camera uses heading.
     // chart.ship.cog-min-speed-kn, read at startup.
     const COG_MIN_SPEED_KN_VAR = /*[[${cogMinSpeedKn}]]*/ 1;
+    // Hull sizes from ship-hulls.yml, read by chart-script.js below.
+    const SHIP_HULLS = Object.freeze(JSON.parse(/*[[${shipHullsJson}]]*/ '{}'));
 </script>
 <script type="text/javascript" th:src="@{/js/konva-10_3_2/konva.min.js}"></script>
 <script type="text/javascript" th:src="@{/js/common/ship-geometry.js}"></script>

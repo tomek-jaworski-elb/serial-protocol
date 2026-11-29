@@ -7,16 +7,7 @@ const mapa_x = 2.407; /// było 2.4   = kalibracja mapy
 const MODEL_SCALE = 24;
 const NM_METRES = 1852;
 
-// Hull dimensions per ship id (same ids as Models and MessageTranslator.MODEL_MAP).
-// shipParams = [length, width, pp] for computeShipVerticesForKonva.
-const SHIP_HULLS = Object.freeze({
-    1: { scale: 2, shipParams: [12.21, 2, 0] },
-    2: { scale: 2, shipParams: [13.78, 2.38, 0] },
-    3: { scale: 2, shipParams: [11.55, 1.8, 0] },
-    4: { scale: 2, shipParams: [15.5, 1.79, 0] },
-    5: { scale: 2, shipParams: [10.98, 1.78, 1] },
-    6: { scale: 2, shipParams: [16.43, 2.23, 0] },
-});
+// SHIP_HULLS (hull size per ship id) is defined by the page from ship-hulls.yml, before this file loads.
 
 // Telemetry position (metres) to map pixels.
 function getScaledPoints(oldX, oldY) {
@@ -48,14 +39,14 @@ function rotateTranslateFlatten(vertices, angle, x, y) {
 }
 
 // funkcja obliczająca wierzchołki statku (używana dla Konva)
-function computeShipVerticesForKonva(x, y, scale, angle, yy, xx, pp) {
+function computeShipVerticesForKonva(x, y, scale, angle, yy, xx, shift) {
     // Twój oryginalny zbiór wierzchołków (bez kopiowania ctx)
     let vertices = [
-        {x:       0, y: -0.5*yy + pp*(yy/10)},
-        {x:  0.5*xx, y: -0.4*yy + pp*(yy/10)},
-        {x:  0.5*xx, y:  0.5*yy + pp*(yy/10)},
-        {x: -0.5*xx, y:  0.5*yy + pp*(yy/10)},
-        {x: -0.5*xx, y: -0.4*yy + pp*(yy/10)}
+        {x:       0, y: -0.5*yy + shift*(yy/10)},
+        {x:  0.5*xx, y: -0.4*yy + shift*(yy/10)},
+        {x:  0.5*xx, y:  0.5*yy + shift*(yy/10)},
+        {x: -0.5*xx, y:  0.5*yy + shift*(yy/10)},
+        {x: -0.5*xx, y: -0.4*yy + shift*(yy/10)}
     ];
 
     // Scale

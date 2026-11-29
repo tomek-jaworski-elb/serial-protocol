@@ -1,5 +1,6 @@
 package com.jaworski.serialprotocol.controller.web;
 
+import com.jaworski.serialprotocol.configuration.ShipHullProperties;
 import com.jaworski.serialprotocol.configuration.TracksProperties;
 import com.jaworski.serialprotocol.dto.Models;
 import com.jaworski.serialprotocol.dto.tracks.TrackPdfRequest;
@@ -49,6 +50,7 @@ public class TracksController {
     private final TrackLogSource logSource;
     private final TrackPdfService pdfService;
     private final TracksProperties properties;
+    private final ShipHullProperties shipHulls;
     private final WebSocketPublisher webSocketPublisher;
     private final JsonMapper jsonMapper;
 
@@ -57,6 +59,7 @@ public class TracksController {
         model.addAttribute(MapController.ATTRIBUTE_NAME, "track");
         model.addAttribute("sessions", webSocketPublisher.liveMapViewerCount());
         model.addAttribute("ships", Models.values());
+        model.addAttribute("shipHullsJson", shipHulls.browserJson());
         model.addAttribute("displayZone", properties.displayZone().getId());
         model.addAttribute("gapSeconds", properties.gapSeconds());
         model.addAttribute("pdfBoxWidthMm", TrackPdfService.IMAGE_BOX_WIDTH_MM);
