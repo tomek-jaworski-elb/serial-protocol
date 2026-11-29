@@ -24,7 +24,8 @@ The script asks for the server, ssh port, user and folder, unless given as optio
    - It refuses a non-empty folder that no deploy created. Then it takes a lock (`DIR/.lock`) and runs the prechecks:
      - Docker and Compose v2 are usable;
      - at least 2 GB is free in `DIR` and in Docker's data root;
-     - every `/dev/...` device in the compose file exists.
+     - every `/dev/...` device in the compose file exists;
+     - Linux 4.11+ and Docker Engine 20.10+, which let the non-root app bind ports 443 and 80 (deploy only, not `--rollback`).
    - It adopts the compose project of the running containers.
    - It builds the image `serial-protocol:<version>-<timestamp>` while the old version keeps serving.
    - If the server's `docker-compose.yml` differs from the uploaded one, it shows the diff and stops before any change,
@@ -65,7 +66,7 @@ uploaded one, so check that the repo's compose file carries this server's settin
 
 ## Server prerequisites
 
-- Linux with Docker Engine and the Compose v2 plugin, and internet access to Docker Hub and the Ubuntu mirrors
+- Linux 4.11+ with Docker Engine 20.10+ and the Compose v2 plugin, and internet access to Docker Hub
   (the image is built on the server).
 - The ssh user can run `docker` without sudo (member of the `docker` group, which is root-equivalent).
   Its login shell must be POSIX (`bash`, `sh`, `dash` or `zsh`).
@@ -108,6 +109,7 @@ Running `--rollback` again switches back to the newer image, because each rollba
 - The first deploy into a new `DIR` over a stack started from another folder does not compare that folder's
   compose file. The uploaded one becomes the server's copy.
 - The device precheck reads `- /dev/x:...` list entries, quoted or not. The long `devices:` syntax is not checked.
+- The Linux 4.11 / Docker Engine 20.10 precheck has not run against a real server yet.
 - Folder names allow only letters, digits and `. _ -`. Jar versions allow the same, so `3.1-SNAPSHOT` is fine.
 - Password login only. The host key is trusted on first use: check the fingerprint ssh shows on the first connection.
 - Windows: checked on Windows 11 with Windows PowerShell 5.1 against an Ubuntu server, from a checkout path

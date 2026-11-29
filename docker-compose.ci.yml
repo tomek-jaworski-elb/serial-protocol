@@ -7,7 +7,7 @@ services:
     ports:
       - "8081:443"
     healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "443"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/443"]
       interval: 5s
       timeout: 5s
       retries: 15

@@ -6,7 +6,7 @@ Usage: [`deploy/README.md`](../deploy/README.md). This is the design record; whe
 ## 1. How the app runs today (master)
 
 - `docker-compose.yml`: two services on the fixed network `backend`.
-  - `server`: `build: .`, `container_name: serial-ports-server`, `8081:443`, `privileged`, `/dev/ttyS0-2` and `/dev:/dev` mapped (`/dev/ttyACM0` too until this branch commented it out: a USB device, not the RS-232 port), volume `server-logs:/app/logs`, `restart: unless-stopped`, healthcheck `netcat -z localhost 443`, `depends_on: mariadb (healthy)`.
+  - `server`: `build: .`, `container_name: serial-ports-server`, `8081:443`, `privileged`, `/dev/ttyS0-2` and `/dev:/dev` mapped (`/dev/ttyACM0` too until this branch commented it out: a USB device, not the RS-232 port), volume `server-logs:/app/logs`, `restart: unless-stopped`, healthcheck `bash -c "exec 3<>/dev/tcp/127.0.0.1/443"` (was `netcat -z localhost 443`), `depends_on: mariadb (healthy)`.
   - `mariadb`: `mariadb:11.8`, `container_name: mariadb`, volume `db-data`, `3306:3306` published, hard-coded passwords (`user/password`, `root`).
 - Volumes and the network carry an explicit `name:`, so they are global per Docker host and do not depend on the compose project name. Containers keep the project label, which is taken from the folder name because the compose file sets no `name:`.
 - `Dockerfile` does not build the app. It `COPY`s a prebuilt `target/serial-protocol-${VERSION}.jar` (`ARG VERSION`, kept equal to `<version>` in `pom.xml`) and `cert/server.p12`. **`cert/` is gitignored**, so the server can never build from a git checkout alone.
@@ -108,6 +108,7 @@ Extra commands:
    - `docker compose version` is v2.
    - Free space: at least 2 GB in `DIR` and in Docker's root dir (`docker info` `DockerRootDir`).
    - The `/dev/tty*` devices from the compose file exist. Without them `docker create` fails, so a missing device aborts the run.
+   - Deploy only (not rollback): `/proc/sys/net/ipv4/ip_unprivileged_port_start` exists (Linux 4.11+) and the Docker Engine is 20.10+. The image has no setcap, so the non-root app binds 443 and 80 only through that sysctl.
 3. **Project name.**
    - Read the `com.docker.compose.project` label from `serial-ports-server`, or from `mariadb` if the app container is absent.
    - Otherwise use `DIR/.project`, otherwise `serial-protocol`. Save the result to `.project`.
@@ -155,7 +156,7 @@ Extra commands:
 
 | # | Stage | Done when |
 |---|---|---|
-| 0 | **Spike, no code.** On the server or a VM: Docker and Compose v2 for the login user, `netcat` in the image (the package provides `nc`), measured start time, access to Docker Hub. On Windows 11: `ssh` prompts for the password with stdin redirected by `cmd <`, bytes reach the server intact (sha256), `tar.exe` flags work. | Findings recorded; the Windows transport chosen. |
+| 0 | **Spike, no code.** On the server or a VM: Docker and Compose v2 for the login user, `netcat` in the image (the package provides `nc`; superseded: the healthcheck now uses bash `/dev/tcp` and the image has no netcat), measured start time, access to Docker Hub. On Windows 11: `ssh` prompts for the password with stdin redirected by `cmd <`, bytes reach the server intact (sha256), `tar.exe` flags work. | Findings recorded; the Windows transport chosen. |
 | 1 | `deploy-remote.sh`, run by hand on a server with a manually unpacked archive. | First install, update, a broken jar with rollback, a missing device, a held or stale lock, a dropped SSH session during the swap. |
 | 2 | `deploy.sh`, `deploy.conf.example`, `.gitignore`, `.gitattributes`. | Full deploy from Linux with one password prompt; `--password` rejected. |
 | 3 | `deploy.ps1`. | Full deploy from Windows 11, from a path with a space; the jar's sha256 matches on the server. |

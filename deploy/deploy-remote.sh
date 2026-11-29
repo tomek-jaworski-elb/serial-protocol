@@ -149,6 +149,19 @@ prechecks() {
     done
 }
 
+# The image runs the app as aisuser, which binds 443 and 80 only through the
+# net.ipv4.ip_unprivileged_port_start=0 that Docker 20.10+ sets on Linux 4.11+ (see Dockerfile).
+# Deploy only: a rollback may go back to an older image that still had setcap.
+bind_precheck() {
+    [ -e /proc/sys/net/ipv4/ip_unprivileged_port_start ] \
+        || die "Linux 4.11+ is required (no net.ipv4.ip_unprivileged_port_start): the app could not bind ports 443 and 80"
+    v=$(docker version -f '{{.Server.Version}}' 2>/dev/null)
+    major=${v%%.*}; minor=${v#*.}; minor=${minor%%.*}
+    case $major$minor in ''|*[!0-9]*) die "cannot read the Docker Engine version ('$v')" ;; esac
+    [ "$major" -gt 20 ] || { [ "$major" -eq 20 ] && [ "$minor" -ge 10 ]; } \
+        || die "Docker Engine 20.10+ is required (found $v): the app could not bind ports 443 and 80"
+}
+
 # Adopt the compose project of the running stack; never guess from the folder name.
 project() {
     PROJECT=$(docker inspect --type container -f '{{index .Config.Labels "com.docker.compose.project"}}' "$APP" 2>/dev/null) \
@@ -214,6 +227,7 @@ do_deploy() {
     find "$DIR" -maxdepth 1 -name '.incoming-*' ! -path "$INC" -mmin +60 -exec rm -rf {} + 2>/dev/null
     [ -f "$INC/build/Dockerfile" ] && [ -f "$INC/docker-compose.yml" ] || die "upload is incomplete"
     prechecks "$INC/docker-compose.yml"
+    bind_precheck
     project
 
     if [ ! -f "$INC/build/cert/server.p12" ]; then

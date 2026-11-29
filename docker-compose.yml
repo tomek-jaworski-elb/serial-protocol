@@ -24,7 +24,8 @@ services:
         networks:
           backend:
         healthcheck:
-          test: ["CMD", "netcat", "-z", "localhost", "443"]
+          # bash /dev/tcp: same TCP check as `nc -z`, with no extra package (the base image has neither nc nor curl/wget)
+          test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/443"]
           interval: 5s
           timeout: 5s
           retries: 3

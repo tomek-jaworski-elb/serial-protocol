@@ -5,21 +5,17 @@ LABEL version=$VERSION
 
 WORKDIR /app
 
-# Create non-root user with home directory
-RUN apt update && \
-    apt install -y --no-install-recommends netcat-openbsd libcap2-bin && \
-    rm -rf /var/lib/apt/lists/* && \
-    useradd -m -s /usr/sbin/nologin aisuser && \
-    mkdir -p /app/logs && \
-    mkdir -p /app/cert && \
-    mkdir -p /app/sync-backups
+# Create non-root user with home directory.
+# No setcap for ports 443 and 80 (server.port, server.http.ports): Docker 20.10+ on Linux 4.11+ sets
+# net.ipv4.ip_unprivileged_port_start=0 in every container with its own network namespace, so aisuser
+# may bind them. deploy-remote.sh refuses an older kernel or engine; it cannot catch a compose
+# `network_mode: host` or a `sysctls:` override of that value, so keep both out of docker-compose.yml.
+RUN useradd -m -s /usr/sbin/nologin aisuser && \
+    mkdir -p /app/logs /app/cert /app/sync-backups
 
 # Copy application files
 COPY cert/server.p12 cert/server.p12
 COPY target/serial-protocol-${VERSION}.jar app.jar
-
-# Allow the JVM to bind to privileged ports (<1024) without running as root
-RUN setcap 'cap_net_bind_service=+ep' "$(readlink -f $(which java))"
 
 # Set proper permissions
 RUN chown -R aisuser:aisuser /app && \
