@@ -33,6 +33,8 @@ services:
         volumes:
             - logs:/app/logs
             - sync-backups:/app/sync-backups
+            # Optional hull size override (config/ship-hulls.yml, see deploy/README.md); a directory, so a missing file is just no override.
+            - ./config:/app/config:ro
         devices:
             - /dev/ttyS0:/dev/ttyS0
             - /dev/ttyS2:/dev/ttyS2

@@ -274,4 +274,9 @@ class TracksPageTest {
         String home = mockMvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(home).doesNotContain("href=\"/tracks\"");
     }
+
+    @Test
+    void theHullSizesAreRenderedBeforeTheGeometryScript() throws Exception {
+        MarkupSupport.assertHullsDefinedBefore(tracksHtml());
+    }
 }

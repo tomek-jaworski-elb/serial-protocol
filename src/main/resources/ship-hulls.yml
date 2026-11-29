@@ -1,0 +1,24 @@
+# Hull silhouettes drawn on /chart and /tracks. One line per ship id (ids and names: dto/Models.java).
+# Every ship needs all four fields; an unknown field, a missing ship or an extra id stops the start-up.
+#
+#   length  drawn hull length = length x scale map units (the map is 2666 x 4000).   0 < length <= 100
+#   width   drawn hull width  = width x scale x 1.1 map units.                        0 < width <= 20
+#   shift   moves the hull along its axis by shift x length x scale / 10 map units; 0 = centred.  -10 <= shift <= 10
+#           The pointed bow is at -length/2, so a positive shift moves the hull towards the stern
+#           relative to the reported position, a negative one towards the bow.
+#   scale   multiplier for length, width and shift.                                   0 < scale <= 20
+#
+# Restart the application after editing.
+# Override without a rebuild: put a file ship-hulls.yml in the config folder inside the working
+# directory, i.e. ./config/ship-hulls.yml (Docker: /app/config/ship-hulls.yml). It is read after this one and wins per field, so it may list
+# only the ships (even only the fields) it changes; the rest keeps the values below.
+# A mistake in either file stops the start-up and the log names the field. The override path is
+# relative to the directory the application is started in; a misplaced file is silently ignored.
+ship:
+  hulls:
+    1: { length: 12.21, width: 2,    shift: 0, scale: 2 }  # Warta
+    2: { length: 13.78, width: 2.38, shift: 0, scale: 2 }  # Blue Lady
+    3: { length: 11.55, width: 1.8,  shift: 0, scale: 2 }  # Dorchester Lady
+    4: { length: 15.5,  width: 1.79, shift: 0, scale: 2 }  # Cherry Lady
+    5: { length: 10.98, width: 1.78, shift: 1, scale: 2 }  # Kolobrzeg
+    6: { length: 16.43, width: 2.23, shift: 0, scale: 2 }  # Lady Marie

@@ -83,8 +83,7 @@ A ship that fell silent *after* reporting stays followable: it has a last known 
   computed position rather than a received one, and it diverges worst during berthing and thruster
   work, exactly when precision matters most.
 - **Zoom on engaging:** ship length = 25% of viewport height, i.e.
-  `0.25 × stageHeight / (shipParams[0] × cfg.scale)`. That is 4.3× (Lady Marie on a phone) to 12.6×
-  (Kołobrzeg on a tall screen).
+  `0.25 × stageHeight / (shipParams[0] × cfg.scale)`. The range follows from the sizes in `ship-hulls.yml` (longest hull on a phone to shortest on a tall screen).
 - **`maxScale`** rises from a flat 3 to `max(3, largest optimum × 1.5)`, recomputed with the
   viewport. **The normal view inherits this ceiling** — follow needs it, and leaving the mode keeps
   your zoom, so capping the normal view would contradict that.

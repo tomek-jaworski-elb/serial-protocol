@@ -120,7 +120,7 @@ the map raster itself changes — they map real-world positions to pixels on
 the 2666 × 4000 chart. Positions are real lake metres; the chart's own "Nm" bar
 is a 1:24 prototype mile (1852 / 24 = 77.17 m = 185.7 px), not a real one.
 
-Silhouettes are drawn with a constant scale (`SHIP_HULLS[id].scale`, shared geometry file) in map
+Silhouettes are drawn with a constant scale (`SHIP_HULLS[id].scale`, from `ship-hulls.yml`) in map
 coordinates, so a ship keeps the same size relative to the chart at every zoom
 level. **Do not add any zoom-dependent scaling here** — a ship that grows and
 shrinks against the chart it sits on is the thing this rule exists to prevent,

@@ -117,7 +117,7 @@ let shipPositionEaseMs = SHIP_POSITION_SYSTEM_EASE_MS;
 // Below this much remaining travel (in map units, so ~0.4 m) the rest is not worth a
 // frame: snap and let the loop sleep.
 const SHIP_POSITION_SETTLED = 1;
-// The same for the remaining turn, in degrees (under 0.1 map units at the bow of the longest hull).
+// The same for the remaining turn, in degrees (the bow of a hull moves length x scale / 2 x sin(0.5 deg) map units).
 const SHIP_ANGLE_SETTLED = 0.5;
 
 let animationRafId = null;
@@ -196,7 +196,7 @@ const FOLLOW_SCALE_HEADROOM = 1.5;
 
 // Hull length in map units: the silhouette spans -0.5*yy .. +0.5*yy before cfg.scale
 // is applied (computeShipVerticesForKonva), so its length is exactly yy * scale.
-// `pp` only shifts the shape along its own axis — it does not stretch it.
+// `shift` (ship-hulls.yml) only moves the shape along its own axis — it does not stretch it.
 function shipLengthInMapUnits(id) {
     const cfg = modelsConfig[id];
     return cfg ? cfg.shipParams[0] * cfg.scale : 0;
