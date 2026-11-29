@@ -194,6 +194,7 @@
     <li sec:authorize="hasRole('USER')" th:if="${@environment.getProperty('web.ui.extended') == 'true'}">
         <a class="dropdown-item" th:classappend="${name == 'course-counter-service'} ? 'active'" th:href="@{/course-counter-service}">Course Counter</a>
     </li>
+    <li sec:authorize="hasRole('USER')"><hr class="dropdown-divider"/></li>
     <li sec:authorize="hasRole('USER')">
         <a class="dropdown-item" th:classappend="${name == 'name-service'} ? 'active'" th:href="@{/name-service}">Names</a>
     </li>
