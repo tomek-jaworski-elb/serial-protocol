@@ -6,7 +6,7 @@ Usage: [`deploy/README.md`](../deploy/README.md). This is the design record; whe
 ## 1. How the app runs today (master)
 
 - `docker-compose.yml`: two services on the fixed network `backend`.
-  - `server`: `build: .`, `container_name: serial-ports-server`, `8081:443`, `privileged`, `/dev/ttyS0-2` and `/dev:/dev` mapped (`/dev/ttyACM0` too until this branch commented it out: a USB device, not the RS-232 port), volume `server-logs:/app/logs`, `restart: unless-stopped`, healthcheck `netcat -z localhost 443`, `depends_on: mariadb (healthy)`.
+  - `server`: `build: .`, `container_name: serial-ports-server`, `8081:443`, `privileged`, `/dev/ttyS0-2` and `/dev:/dev` mapped (`/dev/ttyACM0` too until this branch commented it out: a USB device, not the RS-232 port), volume `server-logs:/app/logs`, `restart: unless-stopped`, healthcheck `bash -c "exec 3<>/dev/tcp/127.0.0.1/443"` (was `netcat -z localhost 443`), `depends_on: mariadb (healthy)`.
   - `mariadb`: `mariadb:11.8`, `container_name: mariadb`, volume `db-data`, `3306:3306` published, hard-coded passwords (`user/password`, `root`).
 - Volumes and the network carry an explicit `name:`, so they are global per Docker host and do not depend on the compose project name. Containers keep the project label, which is taken from the folder name because the compose file sets no `name:`.
 - `Dockerfile` does not build the app. It `COPY`s a prebuilt `target/serial-protocol-${VERSION}.jar` (`ARG VERSION`, kept equal to `<version>` in `pom.xml`) and `cert/server.p12`. **`cert/` is gitignored**, so the server can never build from a git checkout alone.

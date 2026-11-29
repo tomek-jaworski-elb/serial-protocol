@@ -7,7 +7,7 @@ WORKDIR /app
 
 # Create non-root user with home directory
 RUN apt update && \
-    apt install -y --no-install-recommends netcat-openbsd libcap2-bin && \
+    apt install -y --no-install-recommends libcap2-bin && \
     rm -rf /var/lib/apt/lists/* && \
     useradd -m -s /usr/sbin/nologin aisuser && \
     mkdir -p /app/logs && \
