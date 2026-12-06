@@ -65,7 +65,8 @@ IF %JAR_COUNT% GTR 1 (
 echo Running %JAR_FILE% ...
 echo =====================================
 REM JAVA_TOOL_OPTIONS is picked up by the JVM itself, so it is not repeated on the command line.
-"%JAVA_EXE%" -jar %JAR_FILE%
+REM %* forwards the arguments, e.g. run.bat "--chart.map.file=D:\maps\lake.jpg"
+"%JAVA_EXE%" -jar %JAR_FILE% %*
 
 IF %ERRORLEVEL% NEQ 0 (
     echo Error: Failed to start %APP_FILE%.

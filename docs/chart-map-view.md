@@ -57,6 +57,30 @@ img.save('MapaSilm_2666x4000.avif', quality=60, speed=4)
 img.save('MapaSilm_2666x4000.webp', quality=75, method=6)
 ```
 
+## External map
+
+The bundled map can be replaced without a rebuild by an external file.
+
+- Property `chart.map.file`; env `CHART_MAP_FILE`; command line `--chart.map.file=D:\maps\lake.jpg`. In `cmd` quote a path with spaces
+  as a whole argument: `run.bat "--chart.map.file=D:\my maps\lake.jpg"` (it forwards its arguments) or `java -jar target\serial-protocol-3.1.jar "--chart.map.file=D:\my maps\lake.jpg"`.
+  Unset or blank means the bundled map. A relative path is resolved against the working directory the app was started in
+  (`/app` in Docker); the start-up message prints the resolved absolute path.
+- JPEG or PNG only, detected by content (the extension is ignored); GIF, BMP, TIFF, WebP, AVIF and anything else are rejected.
+- Size exactly 2666x4000 (`MAP_WIDTH`/`MAP_HEIGHT` in `map-image.js`): ship calibration lives in that space.
+  The file must also cover the same lake extent as the bundled map; that cannot be checked.
+- The check reads the image header only (no decode) and runs once at start-up. A set but bad file stops the start-up
+  with a message naming the path and the reason (fail-fast, like `ship-hulls.yml`).
+  Because only the header is read, a truncated or corrupt body is not caught. Use an ordinary RGB JPEG or 8-bit PNG
+  (CMYK JPEG and 16-bit PNG pass the check but may render wrongly).
+- Only the validated file is served: `/map-image` compares the file's mtime and size with the ones seen at start-up, and a
+  file replaced while the app runs (possibly another size or format) is answered with 404 until a restart validates it.
+- Docker: put the file in `./config` (mounted at `/app/config`) and set `CHART_MAP_FILE=/app/config/map.jpg`.
+- If the file disappears or changes after start-up, `GET /map-image` answers 404 and logs a WARN; the map area stays
+  empty (ships still draw), `/chart` and `/tracks` show a red "The map image could not be loaded" notice over the map
+  (`#mapLoadError`, revealed by `reportMapLoadError()` in `map-image.js`; it shows for the bundled map too) and the reason
+  goes to the browser console. There is no fallback to the bundled map.
+- The external file is served as is, so it is typically much larger than the bundled avif (~109 KB).
+
 ## Follow mode
 
 Selecting a ship in the list switches the chart into a following view: the camera holds that ship,

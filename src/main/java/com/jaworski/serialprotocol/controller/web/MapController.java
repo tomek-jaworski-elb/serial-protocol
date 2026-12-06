@@ -1,5 +1,6 @@
 package com.jaworski.serialprotocol.controller.web;
 
+import com.jaworski.serialprotocol.configuration.ChartMapProperties;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties;
 import com.jaworski.serialprotocol.dto.InstructorDto;
 import com.jaworski.serialprotocol.dto.Models;
@@ -34,6 +35,7 @@ public class MapController {
     private final WebSocketPublisher webSockerService;
     private final Resources resources;
     private final ShipHullProperties shipHulls;
+    private final ChartMapProperties chartMap;
 
     @GetMapping(path = {"/", "/index.html", "/index", "/index.htm"})
     public String index(Model model) {
@@ -72,6 +74,7 @@ public class MapController {
         model.addAttribute(COG_MIN_SPEED_KN, resources.getCogMinSpeedKn());
         model.addAttribute("shipModels", Models.values());
         model.addAttribute("shipHullsJson", shipHulls.browserJson());
+        model.addAttribute("mapImageUrl", chartMap.imageUrl());
         return "chart";
     }
 
