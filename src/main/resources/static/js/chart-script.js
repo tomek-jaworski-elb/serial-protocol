@@ -1175,7 +1175,7 @@ function initKonvaStage() {
             }));
             konvaMapLayer.batchDraw();
         })
-        .catch((err) => console.error('Map image loading failed:', err));
+        .catch(reportMapLoadError);
 
     fitStageToContainer(true);
     bindStageZoom();

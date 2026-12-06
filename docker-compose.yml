@@ -12,6 +12,8 @@ services:
             - chart.ship.position-smoothing-ms=300  # /chart: ms to ease a hull to its new position and heading; 0 = jump at once
             - ip.db-client=192.168.2.4:8085
             - TRACKS_LOG_ZONE=UTC
+            # Optional external chart map: JPEG/PNG exactly 2666x4000, e.g. /app/config/map.jpg (file in ./config). Blank = bundled map.
+            - CHART_MAP_FILE=${CHART_MAP_FILE:-}
             # Sync backups (docs/sync-spec.md) outlive the container on the volume below.
             - SYNC_BACKUP_DIR=/app/sync-backups
             # Per computer, from a .env file next to this one (docs/sync-howto.md § Settings).

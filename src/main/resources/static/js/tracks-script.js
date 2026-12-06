@@ -848,7 +848,7 @@ function initStage() {
             mapLayer.add(new Konva.Image({image: img, x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT}));
             mapLayer.batchDraw();
         })
-        .catch((err) => console.error('Map image loading failed:', err));
+        .catch(reportMapLoadError);
 
     fitStageToContainer(true);
     bindMapControls();

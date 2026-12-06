@@ -4,7 +4,8 @@
     <th:block th:replace="~{fragment::headContent}"></th:block>
     <title th:text="${@environment.getProperty('spring.application.name')} + ' : Chart'">Chart</title>
     <link th:href="@{/css/chart.css}" rel="stylesheet"/>
-    <link rel="preload" as="image" type="image/avif" th:href="@{/img/MapaSilm_2666x4000.avif}"/>
+    <link th:if="${mapImageUrl == null}" rel="preload" as="image" type="image/avif" th:href="@{/img/MapaSilm_2666x4000.avif}"/>
+    <link th:unless="${mapImageUrl == null}" rel="preload" as="image" th:href="${mapImageUrl}"/>
 </head>
 <body>
 <header th:replace="~{fragment::header}"></header>
@@ -17,6 +18,10 @@
     -->
     <div class="map-pane">
         <div class="canvas-container" id="konvaContainer"></div>
+        <!-- Shown by reportMapLoadError() (map-image.js) when no map source loads; a sibling, Konva clears its container -->
+        <div id="mapLoadError" class="alert alert-danger position-absolute top-0 start-0 m-2 py-1 px-2 small" role="alert" hidden>
+            The map image could not be loaded. Ships are still drawn.
+        </div>
         <div class="map-controls btn-group-vertical" role="group" aria-label="Map zoom controls">
             <button type="button" id="zoomInBtn" class="btn btn-light border" title="Zoom in">+</button>
             <button type="button" id="zoomOutBtn" class="btn btn-light border" title="Zoom out">&minus;</button>
@@ -234,6 +239,8 @@
     const COG_MIN_SPEED_KN_VAR = /*[[${cogMinSpeedKn}]]*/ 1;
     // Hull sizes from ship-hulls.yml, read by chart-script.js below.
     const SHIP_HULLS = Object.freeze(JSON.parse(/*[[${shipHullsJson}]]*/ '{}'));
+    // External chart map (chart.map.file), null = the bundled one; read by map-image.js below.
+    const MAP_IMAGE_URL = /*[[${mapImageUrl}]]*/ null;
 </script>
 <script type="text/javascript" th:src="@{/js/konva-10_3_2/konva.min.js}"></script>
 <script type="text/javascript" th:src="@{/js/common/ship-geometry.js}"></script>
