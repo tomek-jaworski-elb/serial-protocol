@@ -4,6 +4,20 @@ services:
   server:
     build: .
     container_name: serial-protocol-ci
+    # Same hardening as docker-compose.yml; the smoke test asserts it holds.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=128m
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - SYNC_BACKUP_DIR=/app/sync-backups
+      - SYNC_WORK_DIR=/app/sync-work
+    # Empty named volumes are seeded from the image, so they come up owned by aisuser (see Dockerfile).
+    volumes:
+      - logs:/app/logs
+      - sync-backups:/app/sync-backups
+      - sync-work:/app/sync-work
     ports:
       - "8081:443"
     healthcheck:
@@ -30,3 +44,8 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+volumes:
+  logs:
+  sync-backups:
+  sync-work:

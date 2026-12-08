@@ -51,7 +51,7 @@ The script asks for the server, ssh port, user and folder, unless given as optio
 
 Server layout (`DIR`): `docker-compose.yml`, `docker-compose.override.yml` (pins the image tag, so a manual `up`
 runs the deployed version), `cert/`, `current-tag`, `previous-tag`, `.project` (the compose project name),
-`deploy-remote.sh`, `deploy-logs/`, `backups/`. Volumes `db-data` and `server-logs` are never touched.
+`deploy-remote.sh`, `deploy-logs/`, `backups/`. Volumes `db-data`, `server-logs`, `server-sync-backups` and `server-sync-work` are never touched.
 
 ## First deploy to a server that already runs the stack
 
@@ -63,6 +63,30 @@ The deploy adopts the running stack: its compose project, the `mariadb` containe
 volumes. Only the app container is replaced. The old folder's `docker-compose.yml` is not compared with the
 uploaded one, so check that the repo's compose file carries this server's settings before the first run
 (`rs.comports`, `ip.db-client`, the `/dev` devices).
+
+## Hardening: read-only server container
+
+The `server` container runs with a read-only root filesystem, `no-new-privileges`, and a 128 MB `/tmp` tmpfs
+(`exec`: jSerialComm loads a native library from it). Staged sync uploads go to the new volume `server-sync-work`
+(`/app/sync-work`), the Tomcat access log to `/app/logs` (30 days). `mariadb` now publishes `127.0.0.1:3306` only.
+
+What this does not cover: `read_only` and `no-new-privileges` only bind the app process, which runs as `aisuser`.
+`privileged: true` and `/dev:/dev` are unchanged, so a root process in the container can remount `/` read-write or
+reach host block devices, and the entrypoint runs the app as root (with a WARN) when `aisuser` cannot open a serial
+device. `/tmp` is `exec`, so a file dropped there can run. Dropping `privileged` and narrowing `/dev` is a separate
+step that needs the real serial hardware.
+
+Steps on each server, once:
+
+1. Deploy with `--update-compose` (the compose file changed). The deploy builds the new image, creates
+   `server-sync-work` and swaps the app container. It does not touch `mariadb`.
+2. Recreate `mariadb` by hand so the loopback-only port applies. From `DIR`:
+   `docker compose -p "$(cat .project)" up -d --force-recreate --no-deps mariadb`
+   Data stays on the `db-data` volume; the database is unavailable for a few seconds and the app reconnects.
+   Until then `3306` stays open on all interfaces. Never add `-v`.
+3. Check: `docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' serial-ports-server` prints `true`;
+   `docker logs serial-ports-server | grep 'Found ports'` shows the port enumeration ran (with a `noexec` `/tmp`
+   the app does not start and the deploy rolls back); `ss -ltn | grep 3306` shows `127.0.0.1:3306`.
 
 ## Server prerequisites
 
@@ -104,8 +128,16 @@ Running `--rollback` again switches back to the newer image, because each rollba
   180 s health wait, then the rollback swap).
   True zero downtime needs app changes (see §9 of the plan).
 - After a deploy that ran a migration there is no automatic rollback. Recovery is the manual restore above.
-- The `mariadb` container is never recreated or upgraded by a deploy. Its passwords and the published `3306` stay
-  as they are in `docker-compose.yml`.
+- The `mariadb` container is never recreated or upgraded by a deploy. Its passwords stay as they are in
+  `docker-compose.yml`; the loopback-only `3306` needs the manual recreate described under Hardening.
+- Hardening is exercised only by the CI smoke test (read-only root, writable volumes, exec `/tmp`, jSerialComm
+  loaded, access log location). Not tested on a real server or with real serial hardware: a read-only root with
+  `privileged` and `/dev:/dev`, the `no-new-privileges` entrypoint (root `setpriv` to `aisuser`), a 2 GB sync
+  import onto `server-sync-work`, thumbnails and PDF reports under read-only, the `/tmp` size, and the manual
+  `mariadb` recreate. `--rollback` keeps the current compose file, so an older image also runs read-only: it still
+  works (it writes only to the volumes and `/tmp`, and `server-sync-work` keeps the owner the new image gave it), but
+  its Tomcat access log goes to `/tmp`, RAM, until the next deploy. A `server-sync-work` volume first created by an
+  older image would be root-owned; that cannot happen through a normal deploy.
 - The first deploy into a new `DIR` over a stack started from another folder does not compare that folder's
   compose file. The uploaded one becomes the server's copy.
 - The device precheck reads `- /dev/x:...` list entries, quoted or not. The long `devices:` syntax is not checked.

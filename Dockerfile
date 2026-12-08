@@ -11,7 +11,7 @@ WORKDIR /app
 # may bind them. deploy-remote.sh refuses an older kernel or engine; it cannot catch a compose
 # `network_mode: host` or a `sysctls:` override of that value, so keep both out of docker-compose.yml.
 RUN useradd -m -s /usr/sbin/nologin aisuser && \
-    mkdir -p /app/logs /app/cert /app/sync-backups
+    mkdir -p /app/logs /app/cert /app/sync-backups /app/sync-work
 
 # Copy application files
 COPY cert/server.p12 cert/server.p12
@@ -23,6 +23,7 @@ RUN chown -R aisuser:aisuser /app && \
     chmod 750 /app/logs && \
     chmod 750 /app/cert && \
     chmod 750 /app/sync-backups && \
+    chmod 750 /app/sync-work && \
     chmod 600 /app/cert/server.p12 && \
     chmod 644 /app/app.jar
 

@@ -362,7 +362,7 @@ sync.mode=${SYNC_MODE:ACTIVE}                         # ACTIVE | READ_ONLY, read
 sync.node-name=${SYNC_NODE_NAME:}                      # empty = InetAddress.getLocalHost().getHostName()
 sync.backup-dir=${SYNC_BACKUP_DIR:./sync-backups}     # a volume in docker-compose
 sync.backup-keep=${SYNC_BACKUP_KEEP:20}               # 0 = never delete
-sync.work-dir=${SYNC_WORK_DIR:${java.io.tmpdir}/serial-protocol-sync}
+sync.work-dir=${SYNC_WORK_DIR:${java.io.tmpdir}/serial-protocol-sync}   # docker-compose: the server-sync-work volume on /app/sync-work (not tmpfs)
 sync.work-ttl=2h
 sync.max-staged=3                                      # uploads waiting between report and apply
 sync.max-staged-total=4GB                              # their total size on disk
