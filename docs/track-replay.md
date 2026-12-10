@@ -59,7 +59,7 @@ track lines in the range that did not parse — non-zero means the log format ch
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `tracks.log-zone` / `TRACKS_LOG_ZONE` | system zone; `UTC` in `docker-compose.yml` | Zone the log timestamps were written in. |
+| `tracks.log-zone` / `TRACKS_LOG_ZONE` | system zone; `Europe/Warsaw` in `docker-compose.yml` (with `TZ`) | Zone the log timestamps were written in. |
 | `tracks.display-zone` | `Europe/Warsaw` | The only zone the user sees (pickers, labels, PDF). |
 | `tracks.gap-seconds` | `10` | Line breaks on a longer gap; editable on the page (1-600). |
 | `tracks.max-concurrent-queries` | `2` | Parallel scans; the next gets `503`. |
