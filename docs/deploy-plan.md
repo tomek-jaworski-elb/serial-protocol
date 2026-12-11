@@ -185,5 +185,5 @@ Extra commands:
 | Q5 | Frames | Serial. A missing `/dev/tty*` aborts the run. Ports are unchanged (UDP 2222 stays unpublished). |
 | Q6 | Compose file | Diff, then abort; `--update-compose` overwrites. |
 | Q7 | DB backup | A dump only when migrations are pending, keeping 5. After a migration, rollback is a manual restore. |
-| Q8 | App/DB passwords, `3306:3306` | Default: unchanged in v1, a separate task. |
+| Q8 | App/DB passwords, `3306:3306` | Default: unchanged in v1, a separate task. Later: `3306` is published on `127.0.0.1` only (needs a manual `mariadb` recreate, see `deploy/README.md`); the server runs `read_only`. |
 | Q9 | Operator tools | Default: JDK 25 and the Maven wrapper locally. `--skip-build` uses an existing jar. |

@@ -17,6 +17,8 @@ services:
             - CHART_MAP_FILE=${CHART_MAP_FILE:-}
             # Sync backups (docs/sync-spec.md) outlive the container on the volume below.
             - SYNC_BACKUP_DIR=/app/sync-backups
+            # Staged sync uploads (up to 2 GB each) live on a disk volume, never on the /tmp tmpfs below (RAM).
+            - SYNC_WORK_DIR=/app/sync-work
             # Per computer, from a .env file next to this one (docs/sync-howto.md § Settings).
             # Unset, the node name falls back to the host name, which in Docker is the container id.
             - SYNC_NODE_NAME=${SYNC_NODE_NAME:-}
@@ -36,6 +38,7 @@ services:
         volumes:
             - logs:/app/logs
             - sync-backups:/app/sync-backups
+            - sync-work:/app/sync-work
             # Optional hull size override (config/ship-hulls.yml, see deploy/README.md); a directory, so a missing file is just no override.
             - ./config:/app/config:ro
         devices:
@@ -45,6 +48,15 @@ services:
             # - /dev/ttyACM0:/dev/ttyACM0   # USB CDC device, not the RS-232 port (rs.comports opens ttyS0); breaks container creation when absent
             - /dev:/dev
         privileged: true
+        # Read-only root filesystem: the app writes only to the volumes above and to /tmp.
+        read_only: true
+        tmpfs:
+            # exec: jSerialComm extracts its native .so under java.io.tmpdir and dlopens it; Docker's tmpfs default is noexec.
+            # 128m: photo uploads are capped at 10 MB (spooled here), plus Tomcat work files, hsperfdata and jSerialComm's
+            # ~1 MB; it is RAM, used only while files exist. Sync uploads and the Tomcat access log are not here.
+            - /tmp:rw,exec,nosuid,nodev,size=128m
+        security_opt:
+            - no-new-privileges:true
         # No `user:` here: the image's entrypoint starts as root, joins the group that owns the
         # serial devices and then runs the app as aisuser.
         logging:
@@ -73,7 +85,7 @@ services:
       expose:
         - "3306"
       ports:
-        - "3306:3306"
+        - "127.0.0.1:3306:3306"
       networks:
         - backend
       healthcheck:
@@ -105,3 +117,5 @@ volumes:
     name: server-logs
   sync-backups:
     name: server-sync-backups
+  sync-work:
+    name: server-sync-work
