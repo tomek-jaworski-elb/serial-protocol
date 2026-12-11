@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple AIS: przegląd funkcji</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME: "Jezioro nocą" (preset A)
+   Change these variables to restyle the whole deck.
+   =========================================== */
+:root {
+  --bg: #0b1724;          /* night navy field */
+  --panel: #12263a;       /* card surface */
+  --line: #2f7f86;        /* chart-line teal, frames */
+  --teal: #7fd1cf;        /* highlight in headings */
+  --accent: #ff8a3d;      /* signal orange: numbers, bullets */
+  --text: #eef4f7;
+  --muted: #9bb2c2;
+
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+
+  --title-size: clamp(1.5rem, 5vw, 4.4rem);
+  --h2-size: clamp(1.25rem, 3.4vw, 3rem);
+  --h3-size: clamp(1rem, 1.6vw, 1.35rem);
+  --body-size: clamp(0.75rem, 1.35vw, 1.15rem);
+  --small-size: clamp(0.65rem, 0.95vw, 0.875rem);
+
+  --slide-padding: clamp(1rem, 4vw, 4rem);
+  --content-gap: clamp(0.5rem, 2.5vw, 2.5rem);
+  --element-gap: clamp(0.25rem, 1vw, 1rem);
+  --shot-max-h: min(64vh, 640px);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-normal: 0.7s;
+}
+
+/* ===========================================
+   VIEWPORT FITTING: MANDATORY BASE STYLES
+   =========================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow-x: hidden; }
+/* body is the scroller (overflow-x: hidden makes it one), so snapping and the hidden scrollbar go on both */
+html, body { scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); }
+
+.slide {
+  width: 100vw; height: 100vh; height: 100dvh; overflow: hidden;
+  scroll-snap-align: start; display: flex; flex-direction: column; position: relative;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(127, 209, 207, .12), transparent 45%),
+    repeating-radial-gradient(circle at 6% 112%, transparent 0 38px, rgba(47, 127, 134, .16) 39px 40px);
+}
+.slide-content {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  max-height: 100%; overflow: hidden; padding: var(--slide-padding);
+}
+
+/* Two-column feature layout: text left, screenshot right */
+.split {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: var(--content-gap); align-items: center; height: 100%;
+}
+.split.narrow-shot { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+
+.kicker { font-family: var(--font-display); font-weight: 700; color: var(--accent);
+  font-size: var(--small-size); letter-spacing: .2em; text-transform: uppercase; }
+h1 { font-family: var(--font-display); font-size: var(--title-size); line-height: 1.02; }
+h2 { font-family: var(--font-display); font-size: var(--h2-size); line-height: 1.08; margin: .45em 0 .6em; }
+h1 em, h2 em { font-style: normal; color: var(--teal); }
+
+.bullets { list-style: none; display: grid; gap: clamp(0.4rem, 1.4vh, 1rem); }
+.bullets li { font-size: var(--body-size); line-height: 1.45; color: var(--muted); padding-left: 1.5em; position: relative; }
+.bullets li::before { content: ""; position: absolute; left: 0; top: .5em; width: .62em; height: .62em;
+  border-radius: 50%; border: 2px solid var(--accent); }
+.bullets b { color: var(--text); font-weight: 500; }
+
+/* Screenshot frames */
+figure { position: relative; min-width: 0; }
+.shot { display: block; max-width: 100%; max-height: var(--shot-max-h); width: auto; height: auto;
+  margin-left: auto; object-fit: contain; border-radius: 10px; border: 1px solid var(--line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45); background: #fff; }
+figcaption { font-size: var(--small-size); color: var(--muted); margin-top: .6em; text-align: right; }
+.inset { position: absolute; left: calc(-1 * clamp(0.5rem, 3vw, 3rem)); bottom: clamp(1.5rem, 5vh, 3rem);
+  width: 42%; border-radius: 8px; border: 2px solid var(--accent); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+.inset-label { position: absolute; left: calc(-1 * clamp(0.5rem, 3vw, 3rem)); bottom: calc(clamp(1.5rem, 5vh, 3rem) - 1.6em);
+  font-size: var(--small-size); color: var(--accent); font-family: var(--font-display); }
+
+/* Title slide */
+.title-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--content-gap);
+  align-items: center; height: 100%; }
+.title-grid .subtitle { font-size: clamp(0.9rem, 1.8vw, 1.5rem); color: var(--muted); margin-top: .9em; max-width: 30ch; line-height: 1.4; }
+.title-grid .tagline { margin-top: 1.6em; font-size: var(--small-size); color: var(--teal); letter-spacing: .12em; text-transform: uppercase;
+  display: flex; align-items: center; gap: .7em; }
+.live-dot { width: .7em; height: .7em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(255, 138, 61, .7);
+  animation: pulse 2s infinite; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 .9em rgba(255, 138, 61, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 138, 61, 0); } }
+.title-shot { max-height: min(70vh, 640px); opacity: .92; }
+
+/* Feature cards (closing slide) */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.5rem, 1.4vw, 1.1rem); margin-top: .4em; }
+.card { background: var(--panel); border: 1px solid rgba(127, 209, 207, .18); border-radius: 12px; padding: clamp(0.6rem, 1.4vw, 1.2rem); }
+.card h3 { font-family: var(--font-display); font-size: var(--h3-size); margin-bottom: .35em; }
+.card h3 span { color: var(--accent); margin-right: .35em; }
+.card p { font-size: var(--small-size); color: var(--muted); line-height: 1.45; }
+.closing { display: flex; justify-content: space-between; align-items: end; gap: var(--content-gap); margin-top: clamp(0.8rem, 3vh, 2rem); }
+.closing .thanks { font-family: var(--font-display); font-size: var(--h2-size); }
+.closing .thanks em { font-style: normal; color: var(--accent); }
+.closing img { max-height: min(18vh, 160px); max-width: 55%; border-radius: 8px; border: 1px solid var(--line); }
+
+/* Navigation chrome */
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--accent); z-index: 10; transition: width .4s var(--ease-out-expo); }
+.nav-dots { position: fixed; right: clamp(0.4rem, 1.2vw, 1.2rem); top: 50%; transform: translateY(-50%); display: grid; gap: .55rem; z-index: 10; }
+.nav-dots button { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--teal); background: transparent; cursor: pointer; padding: 0; }
+.nav-dots button[aria-current="true"] { background: var(--accent); border-color: var(--accent); }
+.slide-index { position: fixed; left: var(--slide-padding); bottom: clamp(0.4rem, 1.5vh, 1rem); font-size: var(--small-size);
+  color: var(--muted); font-family: var(--font-display); z-index: 10; }
+
+/* Reveal animations, triggered by .visible on the slide */
+.reveal { opacity: 0; transform: translateY(26px);
+  transition: opacity var(--duration-normal) var(--ease-out-expo), transform var(--duration-normal) var(--ease-out-expo); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.reveal.d1 { transition-delay: .1s; } .reveal.d2 { transition-delay: .2s; } .reveal.d3 { transition-delay: .3s; } .reveal.d4 { transition-delay: .45s; }
+
+/* Responsive and short-viewport breakpoints */
+@media (max-height: 700px) {
+  :root { --slide-padding: clamp(0.75rem, 3vw, 2rem); --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+    --title-size: clamp(1.25rem, 4.5vw, 2.8rem); --h2-size: clamp(1rem, 3vw, 2rem); --shot-max-h: 60vh; }
+}
+@media (max-height: 600px) {
+  :root { --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem); --title-size: clamp(1.1rem, 4vw, 2rem); --body-size: clamp(0.7rem, 1.2vw, 0.95rem); }
+  .nav-dots, .decorative, .inset, .inset-label { display: none; }
+}
+@media (max-height: 500px) {
+  :root { --slide-padding: clamp(0.4rem, 2vw, 1rem); --h2-size: clamp(0.9rem, 2.5vw, 1.25rem); --body-size: clamp(0.65rem, 1vw, 0.85rem); }
+  .closing img { display: none; }
+}
+@media (max-width: 760px) {
+  :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); --shot-max-h: 30vh; }
+  .split, .split.narrow-shot, .title-grid { grid-template-columns: 1fr; align-content: center; height: auto; }
+  .shot { margin: 0 auto; }
+  .inset, .inset-label, .closing img, .nav-dots { display: none; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bullets li:nth-child(n+4) { display: none; } /* keep phone slides within one viewport */
+  figcaption { text-align: center; }
+}
+@media (max-width: 760px) and (max-height: 500px) {
+  .title-grid figure { display: none; } /* landscape phone: the stacked title does not fit with the picture */
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<div class="progress-bar" aria-hidden="true"></div>
+<nav class="nav-dots" aria-label="Slajdy"></nav>
+<div class="slide-index" aria-hidden="true"></div>
+
+<main>
+  <!-- 1. Title -->
+  <section class="slide" aria-label="Simple AIS">
+    <div class="slide-content">
+      <div class="title-grid">
+        <div>
+          <div class="kicker reveal">Przegląd funkcji</div>
+          <h1 class="reveal d1">Simple&nbsp;AIS<br><em>flota i&nbsp;szkolenia</em><br>w&nbsp;jednym miejscu</h1>
+          <p class="subtitle reveal d2">Podgląd modeli statków na jeziorze Silm na żywo, historia ich tras oraz obsługa kursów, kadry i&nbsp;certyfikatów.</p>
+          <div class="tagline reveal d3"><span class="live-dot decorative"></span>Działa w przeglądarce, bez instalacji</div>
+        </div>
+        <figure class="reveal d2">
+          <img class="shot title-shot" src="assets/chart-live.jpg" alt="Mapa jeziora ze statkami w ruchu i listą sześciu modeli">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Live chart -->
+  <section class="slide" aria-label="Mapa na żywo">
+    <div class="slide-content">
+      <div class="split">
+        <div>
+          <div class="kicker reveal">01 / Mapa na żywo</div>
+          <h2 class="reveal d1">Cała flota <em>na jednej mapie</em></h2>
+          <ul class="bullets reveal d2">
+            <li><b>Pozycja, kurs i prędkość</b> sześciu modeli statków, na bieżąco</li>
+            <li><b>Ślad ruchu</b> za każdym statkiem i jego kolor na liście</li>
+            <li><b>Tryb śledzenia:</b> mapa trzyma wybrany statek w kadrze i obraca się zgodnie z jego kursem</li>
+            <li><b>Sylwetka kadłuba</b> o proporcjach każdego modelu</li>
+          </ul>
+        </div>
+        <figure class="reveal d2">
+          <img class="shot" src="assets/chart-live.jpg" alt="Mapa jeziora ze statkami w ruchu, lista statków z kursem i prędkością">
+          <img class="inset decorative reveal d4" src="assets/chart-follow.jpg" alt="Tryb śledzenia: przybliżona sylwetka statku Blue Lady ze śladem trasy za rufą">
+          <span class="inset-label decorative reveal d4">Tryb śledzenia</span>
+          <figcaption>Widok /chart, dane z symulatora</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Track replay -->
+  <section class="slide" aria-label="Odtwarzanie tras">
+    <div class="slide-content">
+      <div class="split narrow-shot">
+        <div>
+          <div class="kicker reveal">02 / Trasy</div>
+          <h2 class="reveal d1">Odtwarzanie <em>przebytych tras</em></h2>
+          <ul class="bullets reveal d2">
+            <li><b>Wybór statków i dowolnego zapisanego okresu</b>, do 24 godzin naraz</li>
+            <li><b>Odtwarzanie</b> jak film, z regulacją tempa</li>
+            <li><b>Pole kapitana</b> przy każdym statku, drukowane na raporcie</li>
+            <li><b>Wydruk do PDF</b> całego widoku albo zaznaczonego fragmentu mapy, na komputerze</li>
+            <li>Dostępne <b>po zalogowaniu</b></li>
+          </ul>
+        </div>
+        <figure class="reveal d2">
+          <img class="shot" src="assets/tracks.jpg" alt="Trasy sześciu statków na mapie jeziora z panelem wyboru statków i kapitanów">
+          <figcaption>Widok /tracks: trasy z ostatnich minut</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Courses and certificates -->
+  <section class="slide" aria-label="Kursy i certyfikaty">
+    <div class="slide-content">
+      <div class="split">
+        <div>
+          <div class="kicker reveal">03 / Kursy</div>
+          <h2 class="reveal d1">Kursy i&nbsp;certyfikaty <em>w&nbsp;jednym miejscu</em></h2>
+          <ul class="bullets reveal d2">
+            <li><b>Uczestnicy ze zdjęciem</b>, typy kursów i terminy</li>
+            <li><b>Certyfikat</b> z numerem z rejestru, trenerami, wykładowcami i technikami</li>
+            <li><b>Szybki filtr</b> wierszy na bieżącej stronie listy</li>
+            <li><b>Raport PDF</b> z zaznaczonych wierszy, gotowy do druku</li>
+          </ul>
+        </div>
+        <figure class="reveal d2">
+          <img class="shot" src="assets/certificates.jpg" alt="Lista certyfikatów z uczestnikami, typem kursu, terminami i kadrą">
+          <figcaption>Lista certyfikatów (dane przykładowe)</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Staff -->
+  <section class="slide" aria-label="Kadra">
+    <div class="slide-content">
+      <div class="split">
+        <div>
+          <div class="kicker reveal">04 / Kadra</div>
+          <h2 class="reveal d1">Kadra <em>z&nbsp;twarzą</em></h2>
+          <ul class="bullets reveal d2">
+            <li><b>Trenerzy, wykładowcy i technicy</b> w osobnych kartotekach</li>
+            <li><b>Galeria do 6 zdjęć</b> każdej osoby z kadry</li>
+            <li><b>Dane kontaktowe i notatki</b> w jednym oknie</li>
+            <li><b>Bez nadpisywania:</b> jeśli ktoś zmienił wpis w międzyczasie, zapis zostanie odrzucony z ostrzeżeniem</li>
+          </ul>
+        </div>
+        <figure class="reveal d2">
+          <img class="shot" src="assets/trainer-details.jpg" alt="Okno szczegółów trenerki z danymi kontaktowymi i galerią czterech zdjęć">
+          <figcaption>Szczegóły trenera (dane przykładowe)</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. USB synchronisation -->
+  <section class="slide" aria-label="Synchronizacja">
+    <div class="slide-content">
+      <div class="split">
+        <div>
+          <div class="kicker reveal">05 / Synchronizacja</div>
+          <h2 class="reveal d1">Dwa komputery,<br><em>bez&nbsp;sieci</em></h2>
+          <ul class="bullets reveal d2">
+            <li><b>Kursy, kadra i zdjęcia w jednym pliku</b> przenoszonym na pendrive (konta użytkowników zostają na miejscu)</li>
+            <li><b>Edycja po obu stronach:</b> import scala zmiany</li>
+            <li><b>Nic bez pytania:</b> o każdy wpis zmieniony na tym komputerze, który w pliku wygląda inaczej, program pyta</li>
+            <li><b>Kopia zapasowa</b> przed każdym importem; powrót do niej przez administratora</li>
+          </ul>
+        </div>
+        <figure class="reveal d2">
+          <img class="shot" src="assets/sync.jpg" alt="Strona synchronizacji z danymi instalacji, eksportem i kopiami zapasowymi">
+          <figcaption>Strona synchronizacji</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Access, deployment, closing -->
+  <section class="slide" aria-label="Dostęp i wdrożenie">
+    <div class="slide-content">
+      <div class="kicker reveal">06 / Dostęp i wdrożenie</div>
+      <h2 class="reveal d1">Bezpiecznie <em>i&nbsp;bez kłopotu</em></h2>
+      <div class="cards reveal d2">
+        <div class="card"><h3><span>01</span>Trzy role</h3><p>Operator, użytkownik i administrator widzą tylko to, czego potrzebują.</p></div>
+        <div class="card"><h3><span>02</span>Panel kont</h3><p>Dodawanie użytkowników, reset hasła, blokada konta.</p></div>
+        <div class="card"><h3><span>03</span>Własne hasło</h3><p>Nowe konto musi zmienić hasło przy pierwszym logowaniu.</p></div>
+        <div class="card"><h3><span>04</span>HTTPS</h3><p>Połączenie z przeglądarką jest szyfrowane. Certyfikat własny, więc przeglądarka może pokazać ostrzeżenie.</p></div>
+        <div class="card"><h3><span>05</span>Docker</h3><p>Aplikacja i baza danych w kontenerach, wdrożenie jednym skryptem.</p></div>
+        <div class="card"><h3><span>06</span>Bez internetu</h3><p>Działa w sieci lokalnej ośrodka, dane zostają na miejscu.</p></div>
+      </div>
+      <div class="closing reveal d3">
+        <div class="thanks">Dziękuję. <em>Pytania?</em></div>
+        <img src="assets/users.jpg" alt="Panel użytkowników z rolami i statusem kont">
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Keyboard, wheel and touch navigation, progress bar, nav dots, reveal on enter.
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = [...document.querySelectorAll('.slide')];
+    this.current = 0;
+    this.locked = false;
+    this.progress = document.querySelector('.progress-bar');
+    this.index = document.querySelector('.slide-index');
+    this.dots = document.querySelector('.nav-dots');
+    this.setupNavDots();
+    this.setupIntersectionObserver();
+    this.setupKeyboardNav();
+    this.setupWheelNav();
+    this.setupTouchNav();
+    this.update();
+  }
+
+  goTo(i) {
+    const target = Math.max(0, Math.min(this.slides.length - 1, i));
+    this.slides[target].scrollIntoView({ behavior: 'smooth' });
+  }
+
+  setupIntersectionObserver() {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting && e.intersectionRatio > 0.55) {
+          e.target.classList.add('visible');
+          this.current = this.slides.indexOf(e.target);
+          this.update();
+        }
+      });
+    }, { threshold: [0.55] });
+    this.slides.forEach(s => io.observe(s));
+  }
+
+  setupKeyboardNav() {
+    document.addEventListener('keydown', e => {
+      const next = ['ArrowDown', 'ArrowRight', 'PageDown', ' '];
+      const prev = ['ArrowUp', 'ArrowLeft', 'PageUp'];
+      if (next.includes(e.key)) { e.preventDefault(); this.goTo(this.current + 1); }
+      else if (prev.includes(e.key)) { e.preventDefault(); this.goTo(this.current - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); this.goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); this.goTo(this.slides.length - 1); }
+    });
+  }
+
+  setupWheelNav() {
+    // One wheel gesture moves one slide; the lock swallows the rest of the gesture.
+    window.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (this.locked || Math.abs(e.deltaY) < 8) return;
+      this.locked = true;
+      this.goTo(this.current + (e.deltaY > 0 ? 1 : -1));
+      setTimeout(() => { this.locked = false; }, 800);
+    }, { passive: false });
+  }
+
+  setupTouchNav() {
+    let startY = null;
+    window.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener('touchend', e => {
+      if (startY === null) return;
+      const dy = startY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) > 40) this.goTo(this.current + (dy > 0 ? 1 : -1));
+      startY = null;
+    }, { passive: true });
+  }
+
+  setupNavDots() {
+    this.dots.innerHTML = ''; // never append a second set
+    this.slides.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Slajd ${i + 1}: ${s.getAttribute('aria-label')}`);
+      b.addEventListener('click', () => this.goTo(i));
+      this.dots.appendChild(b);
+    });
+  }
+
+  update() {
+    const n = this.slides.length;
+    this.progress.style.width = `${((this.current + 1) / n) * 100}%`;
+    this.index.textContent = `${this.current + 1} / ${n}`;
+    [...this.dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === this.current)));
+  }
+}
+new SlidePresentation();
+</script>
+</body>
+</html>

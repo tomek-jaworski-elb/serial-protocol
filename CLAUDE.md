@@ -29,10 +29,11 @@ docker compose up --build                                      # app + MariaDB
 ./start_docker.sh -d    |    ./stop_docker.sh                  # build, then start detached / stop (bash; local, not on a deploy server)
 .\mvnw.cmd -f simulator/pom.xml verify                        # build + test the data simulator (simulator/target/ship-sim.jar)
 run-sim.bat replay --from docs\LogTerminal.txt --loop          # feed the running app over UDP (localhost:2222) from the recording
+java -jar simulator/target/ship-sim.jar generate --scenario simulator/scenarios/whole-lake.yaml --loop   # in WSL: feed the app running in Docker (simulator/README.md)
 deploy/deploy.sh   |   deploy\deploy.ps1                     # deploy to the Linux server over ssh (--help; deploy/README.md)
 ```
 
-No lint plugin (Checkstyle/PMD/SpotBugs) is configured in `pom.xml` — do not invent a lint command. A local run listens on 443 (`https://localhost/`); Docker maps host 8081 to container 443 (`https://localhost:8081/`).
+No lint plugin (Checkstyle/PMD/SpotBugs) is configured in `pom.xml` — do not invent a lint command. A local run listens on 443 (`https://localhost/`); Docker maps host 8081 to container 443 (`https://localhost:8081/`) and publishes UDP 2222 on the host loopback only, so `run-sim.bat` on Windows cannot reach an app running in Docker in WSL.
 <!-- mirror:end commands -->
 
 ## Invariants that break silently

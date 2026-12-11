@@ -38,6 +38,35 @@ run-sim.bat --help
 `run-sim.bat` builds the JAR when it is missing; `java -jar simulator\target\ship-sim.jar ...`
 is the same thing without that convenience.
 
+## Running in WSL (application in Docker)
+
+When the whole stack runs in WSL 2 (Docker Engine inside the distribution, `docker compose`),
+run the simulator in WSL too. `docker-compose.yml` publishes the UDP port on the WSL loopback
+only (`127.0.0.1:2222:2222/udp`), so the simulator's default sink `udp://localhost:2222` reaches
+the container and nothing outside WSL does.
+
+In WSL, from the repository (a Windows checkout is under `/mnt/<drive>/...`), with JDK 25 on `PATH`:
+
+```bash
+cd /mnt/d/github/serial-protocol
+./mvnw clean package -Dmaven.test.skip=true          # application jar for the image
+./mvnw -f simulator/pom.xml verify                     # simulator/target/ship-sim.jar
+./start_docker.sh -d                                   # build the image, start mariadb + server
+
+java -jar simulator/target/ship-sim.jar generate --scenario simulator/scenarios/whole-lake.yaml --loop
+java -jar simulator/target/ship-sim.jar replay --from docs/LogTerminal.txt --loop
+```
+
+Open `https://localhost:8081/chart` in a Windows browser: WSL forwards TCP ports to Windows
+`localhost`. Stop the simulator with Ctrl+C, the stack with `./stop_docker.sh`.
+
+- `whole-lake.yaml` moves all six ships over the whole chart (15 minutes, then `--loop` starts
+  over); it is the one to show. `docs/LogTerminal.txt` is 12 seconds of ships standing in port.
+- Run one simulator at a time: two feeding the same ships make the tracks jump between them.
+- `run-sim.bat` on Windows does not reach the container. With WSL in its default NAT networking
+  mode, a UDP datagram sent to Windows `localhost` is not forwarded into WSL, and the port is not
+  published beyond the WSL loopback anyway.
+
 ### `replay` — recorded frames from an application log
 
 Reads every `Received delimited message: [...]` line the application logs - the serial listener

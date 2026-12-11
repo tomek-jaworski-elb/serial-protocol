@@ -26,6 +26,9 @@ services:
             - SYNC_BACKUP_KEEP=${SYNC_BACKUP_KEEP:-20}
         ports:
             - "8081:443"
+            # Data simulator (simulator/README.md § Running in WSL): its default sink udp://localhost:2222,
+            # reachable only from the Docker host itself, never from the network.
+            - "127.0.0.1:2222:2222/udp"
         networks:
           backend:
         healthcheck:
