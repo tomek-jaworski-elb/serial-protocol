@@ -342,7 +342,8 @@ After this stage: one pull request for `simulator/`.
   with `SAN=dns:localhost,ip:127.0.0.1`, not a trust-all `SSLContext`; the committed
   `cert/server.p12` is `CN=www.example.com` without SAN.
 - Feeding the laboratory server from a laptop needs `2222:2222/udp` in `docker-compose.yml`,
-  which publishes only `8081:443` today.
+  which publishes the port on the host's loopback only today (`127.0.0.1:2222:2222/udp`, for a
+  simulator running on the Docker host, e.g. in WSL).
 
 ## Cross-cutting
 

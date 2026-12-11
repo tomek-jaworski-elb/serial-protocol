@@ -33,7 +33,7 @@ java -jar simulator/target/ship-sim.jar generate --scenario simulator/scenarios/
 deploy/deploy.sh   |   deploy\deploy.ps1                     # deploy to the Linux server over ssh (--help; deploy/README.md)
 ```
 
-No lint plugin (Checkstyle/PMD/SpotBugs) is configured in `pom.xml` — do not invent a lint command. A local run listens on 443 (`https://localhost/`); Docker maps host 8081 to container 443 (`https://localhost:8081/`) and publishes UDP 2222 on the host loopback only, so `run-sim.bat` on Windows cannot reach an app running in Docker in WSL.
+No lint plugin (Checkstyle/PMD/SpotBugs) is configured in `pom.xml` — do not invent a lint command. A local run listens on 443 (`https://localhost/`); Docker maps host 8081 to container 443 (`https://localhost:8081/`) and publishes UDP 2222 on the host loopback only, so with WSL in its default NAT networking mode `run-sim.bat` on Windows cannot reach an app running in Docker in WSL.
 <!-- mirror:end commands -->
 
 ## Invariants that break silently

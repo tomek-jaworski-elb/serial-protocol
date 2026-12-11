@@ -82,10 +82,10 @@ Taka wiadomość pojawia się w logach konsoli, zostaje zapisana w plikach logó
 Serwer UDP (`UdpServer` → `UdpPacketHandlerImpl`) wchodzi do tego samego `FrameIngress`, więc datagram jest traktowany dokładnie jak ramka z portu szeregowego.
 
 ### Symulator danych (bez modeli)
-Katalog `simulator/` zawiera osobną aplikację `ship-sim`, która karmi serwer ramkami przez UDP (port 2222). Odtworzenie nagrania z sześcioma statkami: `run-sim.bat replay --from docs\LogTerminal.txt --loop` (wymaga JDK 25; kartę `/chart` trzymaj na wierzchu). Gdy aplikacja działa w Dockerze w WSL, symulator też uruchamiaj w WSL: `java -jar simulator/target/ship-sim.jar generate --scenario simulator/scenarios/whole-lake.yaml --loop` (compose wystawia UDP 2222 tylko na `127.0.0.1` WSL; `run-sim.bat` z Windowsa tam nie trafi). Instrukcja krok po kroku: [`simulator/README.md`](simulator/README.md#running-in-wsl-application-in-docker).
+Katalog `simulator/` zawiera osobną aplikację `ship-sim`, która karmi serwer ramkami przez UDP (port 2222). Odtworzenie nagrania z sześcioma statkami: `run-sim.bat replay --from docs\LogTerminal.txt --loop` (wymaga JDK 25; kartę `/chart` trzymaj na wierzchu). Gdy aplikacja działa w Dockerze w WSL, symulator też uruchamiaj w WSL: `./mvnw -f simulator/pom.xml verify`, potem `java -jar simulator/target/ship-sim.jar generate --scenario simulator/scenarios/whole-lake.yaml --loop` (compose wystawia UDP 2222 tylko na `127.0.0.1` WSL; `run-sim.bat` z Windowsa tam nie trafi). Instrukcja krok po kroku: [`simulator/README.md`](simulator/README.md#running-in-wsl-application-in-docker). Plan i decyzje: [`docs/e2e-simulator-plan.md`](docs/e2e-simulator-plan.md).
 
 ### Prezentacja funkcji
-[`docs/presentation/simple-ais-prezentacja.html`](docs/presentation/simple-ais-prezentacja.html): 7 slajdów po polsku (HTML, otwierany w przeglądarce; strzałki, spacja, kółko myszy). Zrzuty pochodzą z aplikacji z danymi przykładowymi i z symulatora. Szczegóły: [`simulator/README.md`](simulator/README.md), plan i decyzje: [`docs/e2e-simulator-plan.md`](docs/e2e-simulator-plan.md).
+[`docs/presentation/simple-ais-prezentacja.html`](docs/presentation/simple-ais-prezentacja.html): 7 slajdów po polsku (HTML, otwierany w przeglądarce; strzałki, spacja, kółko myszy). Zrzuty pochodzą z aplikacji z danymi przykładowymi i z symulatora.
 
 ### Kanały WebSocket
 | Kanał | Opis |
