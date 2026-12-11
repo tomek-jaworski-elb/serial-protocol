@@ -136,8 +136,9 @@ Running `--rollback` again switches back to the newer image, because each rollba
   import onto `server-sync-work`, thumbnails and PDF reports under read-only, the `/tmp` size, and the manual
   `mariadb` recreate. `--rollback` keeps the current compose file, so an older image also runs read-only: it still
   works (it writes only to the volumes and `/tmp`, and `server-sync-work` keeps the owner the new image gave it), but
-  its Tomcat access log goes to `/tmp`, RAM, until the next deploy. A `server-sync-work` volume first created by an
-  older image would be root-owned; that cannot happen through a normal deploy.
+  its Tomcat access log goes to `/tmp`, RAM, until the next deploy. A root-owned `server-sync-work` (a volume first
+  created by an older image, or upload directories left by a run as root) is handed back to `aisuser` by the
+  entrypoint of the new image on its next start.
 - The first deploy into a new `DIR` over a stack started from another folder does not compare that folder's
   compose file. The uploaded one becomes the server's copy.
 - The device precheck reads `- /dev/x:...` list entries, quoted or not. The long `devices:` syntax is not checked.

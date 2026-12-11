@@ -28,7 +28,8 @@ RUN chown -R aisuser:aisuser /app && \
     chmod 644 /app/app.jar
 
 # The container starts as root only to fix what root alone can, then runs the app as aisuser:
-#  - the logs volume may hold root-owned files left by an earlier run as root;
+#  - the logs and sync-work volumes may hold root-owned files left by an earlier run as root
+#    (sync-work: per-upload directories that aisuser could not purge otherwise);
 #  - serial devices keep the host's owning group (dialout, its GID differs per distro), so
 #    aisuser joins whatever group owns them.
 # It stays root, with a warning, only when a serial device is still not accessible to aisuser.
@@ -36,7 +37,7 @@ RUN chown -R aisuser:aisuser /app && \
 RUN printf '%s\n' \
     '#!/bin/sh' \
     '[ "$(id -u)" = 0 ] || exec "$@"' \
-    'chown -R aisuser:aisuser /app/logs' \
+    'chown -R aisuser:aisuser /app/logs /app/sync-work' \
     'ttys=$(ls /dev/ttyS* /dev/ttyUSB* /dev/ttyACM* 2>/dev/null)' \
     'groups=$(stat -c %g $ttys 2>/dev/null | sort -u | paste -sd,)' \
     'drop="setpriv --reuid aisuser --regid aisuser --groups ${groups:-$(id -g aisuser)}"' \

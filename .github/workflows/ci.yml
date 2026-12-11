@@ -144,14 +144,19 @@ jobs:
             docker exec -u aisuser $c sh -c "touch $d/.probe && rm $d/.probe" || fail "$d is not writable by aisuser"
           done
           [ "$(docker exec $c printenv SYNC_WORK_DIR)" = /app/sync-work ] || fail "SYNC_WORK_DIR is not /app/sync-work"
-          case "$(docker inspect -f '{{.HostConfig.SecurityOpt}}' $c)" in *no-new-privileges*) ;; *) fail "no-new-privileges is not set";; esac
+          case "$(docker inspect -f '{{.HostConfig.SecurityOpt}}' $c)" in *no-new-privileges:true*) ;; *) fail "no-new-privileges:true is not set";; esac
           opts=$(docker exec $c sh -c "grep ' /tmp ' /proc/mounts")
           echo "$opts"
           case "$opts" in *noexec*) fail "/tmp is noexec";; esac
           case "$opts" in *nosuid*nodev*|*nodev*nosuid*) ;; *) fail "/tmp lacks nosuid or nodev";; esac
           docker exec -u aisuser $c sh -c 'cp /bin/true /tmp/exec-probe && /tmp/exec-probe && rm /tmp/exec-probe' || fail "aisuser cannot run a file from /tmp"
           [ -n "$(docker exec $c find /tmp -name 'libjSerialComm*')" ] || fail "jSerialComm did not extract its native library to /tmp"
-          docker logs $c > container.log 2>&1
+          # "Found ports:" is logged just after Tomcat starts listening, so the healthcheck can win the race.
+          for i in $(seq 1 15); do
+            docker logs $c > container.log 2>&1
+            grep -q 'Found ports:' container.log && break
+            sleep 2
+          done
           grep -q 'Found ports:' container.log || fail "serial port enumeration never ran"
           grep -E 'UnsatisfiedLinkError|Read-only file system|No space left' container.log && fail "start-up log shows a write or load failure"
           # The access log must reach the persistent logs dir (written after a request, flushed within seconds).
