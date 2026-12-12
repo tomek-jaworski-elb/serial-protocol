@@ -74,7 +74,7 @@
                         <input id="addParticipantAddress" name="address" type="text" class="form-control" maxlength="300">
                     </div>
                     <div class="col-md-4">
-                        <div th:replace="~{fragment::imageEditor(false, 'Optional. JPG or PNG, 10&nbsp;MB max.')}"></div>
+                        <div th:replace="~{fragment::imageEditor(false, 'Image', 'Optional. JPG or PNG, 10&nbsp;MB max.')}"></div>
                     </div>
                     <div class="col-12">
                         <label for="addParticipantNotes" class="form-label">Notes</label>
@@ -133,7 +133,7 @@
                         <input id="updateParticipantAddress" name="address" type="text" class="form-control" maxlength="300">
                     </div>
                     <div class="col-md-4">
-                        <div th:replace="~{fragment::imageEditor(false, 'Uploading a new photo replaces the current one. JPG or PNG, 10&nbsp;MB max.')}"></div>
+                        <div th:replace="~{fragment::imageEditor(false, 'Image', 'Uploading a new photo replaces the current one. JPG or PNG, 10&nbsp;MB max.')}"></div>
                     </div>
                     <div class="col-12">
                         <label for="updateParticipantNotes" class="form-label">Notes</label>
