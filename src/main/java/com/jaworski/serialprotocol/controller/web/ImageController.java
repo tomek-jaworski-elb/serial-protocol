@@ -3,6 +3,7 @@ package com.jaworski.serialprotocol.controller.web;
 import com.jaworski.serialprotocol.service.db.custom.ImageService;
 import com.jaworski.serialprotocol.service.db.custom.ThumbnailGenerator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
@@ -28,6 +30,8 @@ public class ImageController {
   private final ImageService imageService;
 
   private static final String THUMB_VARIANT = "thumb";
+
+  private static final int MAX_DOWNLOAD_NAME_LENGTH = 100;
 
   /**
    * Revalidate every time rather than trusting a copy for N minutes.
@@ -52,6 +56,7 @@ public class ImageController {
   public ResponseEntity<byte[]> imageByUuid(
       @PathVariable UUID uuid,
       @RequestParam(required = false) String size,
+      @RequestParam(required = false) String download,
       @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
 
     // Only one variant is offered. Accepting arbitrary values would let a single url
@@ -59,6 +64,9 @@ public class ImageController {
     boolean wantsThumb = THUMB_VARIANT.equals(size);
     if (size != null && !wantsThumb) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported size: " + size);
+    }
+    if (download != null && wantsThumb) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only the original can be downloaded");
     }
 
     // The bytes behind a uuid never change — replacing a photo creates a new Image row —
@@ -108,14 +116,43 @@ public class ImageController {
       mediaType = MediaType.parseMediaType(ImageService.sanitizeContentType(contentType));
     }
 
+    // Both branches are "attachment": ignored by <img>, but it stops an uploaded SVG being
+    // opened as a top-level document, which is the XSS vector for image/svg+xml. Do not remove.
+    // A download's filename must come from this header: browsers prefer it to <a download="...">.
+    String disposition = download == null
+        ? "attachment"
+        : ContentDisposition.attachment()
+            .filename(downloadName(download) + extensionOf(mediaType), StandardCharsets.UTF_8)
+            .build().toString();
+
     return ResponseEntity.ok()
         .contentType(mediaType)
         .eTag(etag)
         .header(HttpHeaders.CACHE_CONTROL, IMAGE_CACHE_CONTROL)
-        // Ignored by <img>, but it stops an uploaded SVG being opened as a top-level
-        // document, which is the XSS vector for image/svg+xml. Do not remove.
-        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment")
+        .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
         .body(data);
+  }
+
+  /**
+   * The page sends only a base name; anything but letters, digits, '-' and '_' becomes '_',
+   * so it cannot carry a path, an extension of its own or a header break.
+   */
+  private static String downloadName(String requested) {
+    String name = requested.strip().replaceAll("[^\\p{L}\\p{N}_-]", "_");
+    // Counted in code points so a letter outside the BMP is never cut in half.
+    if (name.codePointCount(0, name.length()) > MAX_DOWNLOAD_NAME_LENGTH) {
+      name = name.substring(0, name.offsetByCodePoints(0, MAX_DOWNLOAD_NAME_LENGTH));
+    }
+    return name.isEmpty() ? "photo" : name;
+  }
+
+  private static String extensionOf(MediaType mediaType) {
+    return switch (mediaType.getSubtype()) {
+      case "jpeg" -> ".jpg";
+      case "png", "gif", "webp" -> "." + mediaType.getSubtype();
+      case "svg+xml" -> ".svg";
+      default -> "";
+    };
   }
 
   private static boolean matchesEtag(String ifNoneMatch, String etag) {

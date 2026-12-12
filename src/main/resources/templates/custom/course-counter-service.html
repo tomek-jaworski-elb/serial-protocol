@@ -164,6 +164,7 @@
 <script th:src="@{/js/common/table-filter-sort.js}"></script>
 <script th:src="@{/js/common/crud-table-actions.js}"></script>
 <script th:src="@{/js/common/image-editor.js}"></script>
+<script th:src="@{/js/common/photo-download.js}"></script>
 
 <div class="modal fade" id="courseCounterDetailsModal" tabindex="-1" aria-labelledby="courseCounterDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -270,7 +271,8 @@
                     img.style.maxWidth = '180px';
                     img.style.maxHeight = '180px';
                     img.style.objectFit = 'cover';
-                    detailsImage.appendChild(img);
+                    detailsImage.appendChild(photoWithDownload(img, imageUuid.trim(),
+                        ['course_counter', btn.dataset.counter].filter(Boolean).join('_'), 'photo'));
                 } else {
                     detailsNoImage.classList.remove('d-none');
                 }

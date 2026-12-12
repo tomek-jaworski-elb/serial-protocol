@@ -250,6 +250,7 @@
 <script th:src="@{/js/common/table-filter-sort.js}"></script>
 <script th:src="@{/js/common/crud-table-actions.js}"></script>
 <script th:src="@{/js/common/image-editor.js}"></script>
+<script th:src="@{/js/common/photo-download.js}"></script>
 <script>
     const showAddFormBtn = document.getElementById('showAddFormBtn');
     const hideAddFormBtn = document.getElementById('hideAddFormBtn');
@@ -334,7 +335,7 @@
                 const imageUuids = (btn.dataset.images || '').split(',').filter(Boolean);
                 if (imageUuids.length > 0) {
                     detailsTechnicianNoImages.classList.add('d-none');
-                    imageUuids.forEach((uuid) => {
+                    imageUuids.forEach((uuid, index) => {
                         const img = document.createElement('img');
                         // Displayed at 110px, so the 160px thumbnail is more than enough;
                         // the original is a full-size camera photo.
@@ -351,7 +352,9 @@
                         img.style.maxWidth = '110px';
                         img.style.maxHeight = '110px';
                         img.style.objectFit = 'cover';
-                        detailsTechnicianImages.appendChild(img);
+                        detailsTechnicianImages.appendChild(photoWithDownload(img, uuid,
+                            `${photoBaseName(btn.dataset.surname, btn.dataset.name)}_${index + 1}`,
+                            `photo ${index + 1} of ${imageUuids.length}`));
                     });
                 } else {
                     detailsTechnicianNoImages.classList.remove('d-none');

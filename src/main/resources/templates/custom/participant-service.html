@@ -300,6 +300,7 @@
 <script th:src="@{/js/common/table-filter-sort.js}"></script>
 <script th:src="@{/js/common/crud-table-actions.js}"></script>
 <script th:src="@{/js/common/image-editor.js}"></script>
+<script th:src="@{/js/common/photo-download.js}"></script>
 
 <div class="modal fade" id="participantDetailsModal" tabindex="-1" aria-labelledby="participantDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -499,7 +500,8 @@
                     img.height = 150;
                     img.loading = 'lazy';
                     img.style.objectFit = 'cover';
-                    detailsParticipantImage.appendChild(img);
+                    detailsParticipantImage.appendChild(photoWithDownload(img, imageUuid.trim(),
+                        photoBaseName(btn.dataset.surname, btn.dataset.name), 'photo'));
                 } else {
                     detailsParticipantNoImage.classList.remove('d-none');
                 }
