@@ -42,7 +42,7 @@
                         <div class="form-text">Leave empty to get the next free number on save.</div>
                     </div>
                     <div class="col-md-8">
-                        <div th:replace="~{fragment::imageEditor(false, 'Optional. JPG or PNG, 10&nbsp;MB max.')}"></div>
+                        <div th:replace="~{fragment::imageEditor(false, 'Group photo', 'Optional. Group photo of the participants and staff of this course. JPG or PNG, 10&nbsp;MB max.')}"></div>
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-3">
@@ -65,7 +65,7 @@
                         <input id="updateCounter" name="counter" type="number" min="1" class="form-control" required>
                     </div>
                     <div class="col-md-8">
-                        <div th:replace="~{fragment::imageEditor(false, 'Uploading a new photo replaces the current one. JPG or PNG, 10&nbsp;MB max.')}"></div>
+                        <div th:replace="~{fragment::imageEditor(false, 'Group photo', 'Uploading a new group photo replaces the current one. JPG or PNG, 10&nbsp;MB max.')}"></div>
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-3">
@@ -84,7 +84,7 @@
                 <th scope="col"><input type="checkbox" class="form-check-input" id="selectAllCheckbox" title="Select all"></th>
                 <th scope="col" class="col-num">#</th>
                 <th scope="col" class="col-num" data-sort="number">ID</th>
-                <th scope="col">Image</th>
+                <th scope="col">Group photo</th>
                 <th scope="col">Certificates</th>
                 <th scope="col">Actions</th>
             </tr>
@@ -99,7 +99,7 @@
                         <!-- width/height reserve the square before the image loads (no layout shift);
                              img-thumbnail keeps height:auto, so they act as an aspect ratio. -->
                         <img th:src="@{/custom/image/{uuid}(uuid=${courseCounter.imageUuid},size='thumb')}"
-                             th:attr="alt='Photo of course counter ' + ${courseCounter.counter}"
+                             th:attr="alt='Group photo of course counter ' + ${courseCounter.counter}"
                              width="56" height="56" loading="lazy"
                              class="img-thumbnail" style="object-fit: cover;">
                     </th:block>
@@ -164,6 +164,7 @@
 <script th:src="@{/js/common/table-filter-sort.js}"></script>
 <script th:src="@{/js/common/crud-table-actions.js}"></script>
 <script th:src="@{/js/common/image-editor.js}"></script>
+<script th:src="@{/js/common/photo-download.js}"></script>
 
 <div class="modal fade" id="courseCounterDetailsModal" tabindex="-1" aria-labelledby="courseCounterDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -174,9 +175,9 @@
             </div>
             <div class="modal-body">
                 <p class="mb-2"><strong>ID:</strong> <span id="detailsCounter">-</span></p>
-                <p class="mb-1"><strong>Image:</strong></p>
+                <p class="mb-1"><strong>Group photo:</strong></p>
                 <div id="detailsImage"></div>
-                <div id="detailsNoImage" class="small text-muted">No image assigned.</div>
+                <div id="detailsNoImage" class="small text-muted">No group photo assigned.</div>
                 <hr>
                 <p class="mb-1"><strong>Certificates:</strong></p>
                 <div id="detailsCertificates"></div>
@@ -250,7 +251,7 @@
             btn.addEventListener('click', () => {
                 const row = btn.closest('tr');
                 const cells = row.querySelectorAll('td');
-                // cells: [0]=ID, [1]=Image, [2]=Certificates, [3]=Actions
+                // cells: [0]=ID, [1]=Group photo, [2]=Certificates, [3]=Actions
 
                 detailsCounter.textContent = btn.dataset.counter || '-';
                 detailsImage.innerHTML = '';
@@ -258,19 +259,19 @@
                 if (imageUuid && imageUuid !== 'null' && imageUuid.trim() !== '') {
                     detailsNoImage.classList.add('d-none');
                     const img = document.createElement('img');
-                    // The one place the original is right: this modal shows 180px, above
-                    // the 160px thumbnail, so a thumbnail would be upscaled.
+                    // The one place the original is right: this modal shows the group photo
+                    // far above the 160px thumbnail, so a thumbnail would be upscaled.
                     img.src = `/custom/image/${imageUuid}`;
                     // A counter is identified by its number, and the photo itself
                     // cannot be described from here, so name the record instead.
-                    img.alt = `Photo of course counter ${btn.dataset.counter || '?'}`;
-                    // rounded square, not a circle: this is equipment, not a person
+                    img.alt = `Group photo of course counter ${btn.dataset.counter || '?'}`;
+                    // a group photo: shown whole and wide, never cropped to a square
                     img.className = 'img-thumbnail';
                     img.loading = 'lazy';
-                    img.style.maxWidth = '180px';
-                    img.style.maxHeight = '180px';
-                    img.style.objectFit = 'cover';
-                    detailsImage.appendChild(img);
+                    img.style.maxWidth = '100%';
+                    img.style.maxHeight = '480px';
+                    detailsImage.appendChild(photoWithDownload(img, imageUuid.trim(),
+                        ['course_counter', btn.dataset.counter].filter(Boolean).join('_'), 'group photo'));
                 } else {
                     detailsNoImage.classList.remove('d-none');
                 }
