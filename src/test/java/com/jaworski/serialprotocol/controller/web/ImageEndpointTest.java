@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -72,6 +73,83 @@ class ImageEndpointTest {
         mockMvc.perform(get("/custom/image/{uuid}", UUID.randomUUID())
                         .header(HttpHeaders.AUTHORIZATION, auth()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void original_withoutDownload_keepsTheBareAttachmentHeader() throws Exception {
+        UUID id = storePng(40, 30);
+
+        mockMvc.perform(get("/custom/image/{uuid}", id).header(HttpHeaders.AUTHORIZATION, auth()))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment"));
+    }
+
+    @Test
+    void download_namesTheFileAndKeepsPolishLetters() throws Exception {
+        UUID id = storePng(40, 30);
+
+        assertThat(downloadName(id, "Wójcik_Łucja_2")).isEqualTo("Wójcik_Łucja_2.png");
+        // The browser-visible form: an ASCII fallback plus RFC 5987 filename*, ASCII on the wire.
+        assertThat(downloadHeader(id, "Wójcik_Łucja_2"))
+                .isEqualTo("attachment; filename=\"Wojcik__ucja_2.png\"; filename*=UTF-8''W%C3%B3jcik_%C5%81ucja_2.png");
+    }
+
+    @Test
+    void download_extensionsForTheOtherAllowedTypes() throws Exception {
+        byte[] bytes = {1, 2, 3};
+
+        assertThat(downloadName(imageService.saveImage(bytes, "image/jpeg").getId(), "a")).isEqualTo("a.jpg");
+        assertThat(downloadName(imageService.saveImage(bytes, "image/gif").getId(), "a")).isEqualTo("a.gif");
+        assertThat(downloadName(imageService.saveImage(bytes, "image/webp").getId(), "a")).isEqualTo("a.webp");
+    }
+
+    @Test
+    void download_takesTheExtensionFromTheStoredContentType() throws Exception {
+        byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg'/>".getBytes();
+        UUID svgId = imageService.saveImage(svg, "image/svg+xml").getId();
+        UUID unknownId = imageService.saveImage(new byte[]{1, 2, 3}, "application/x-whatever").getId();
+
+        assertThat(downloadName(svgId, "logo")).isEqualTo("logo.svg");
+        assertThat(downloadName(unknownId, "blob")).isEqualTo("blob");
+    }
+
+    /** The name comes from the page, so it must not be able to pick a path, an extension or a header. */
+    @Test
+    void download_sanitisesTheRequestedName() throws Exception {
+        UUID id = storePng(40, 30);
+
+        assertThat(downloadName(id, "../..\\etc/passwd")).isEqualTo("______etc_passwd.png");
+        assertThat(downloadName(id, "evil.exe")).isEqualTo("evil_exe.png");
+        assertThat(downloadName(id, "a\r\nSet-Cookie: x=\"y\"")).isEqualTo("a__Set-Cookie__x__y_.png");
+        assertThat(downloadName(id, "Jan Kowalski")).isEqualTo("Jan_Kowalski.png");
+        assertThat(downloadName(id, "   ")).isEqualTo("photo.png");
+        assertThat(downloadName(id, "x".repeat(300))).isEqualTo("x".repeat(100) + ".png");
+        // U+20000 is one letter in two chars: the cap counts it once and never splits it.
+        String wide = "𠀀";
+        assertThat(downloadName(id, "x".repeat(99) + wide + "y")).isEqualTo("x".repeat(99) + wide + ".png");
+    }
+
+    @Test
+    void download_ofAThumbnail_isRefused() throws Exception {
+        UUID id = storePng(40, 30);
+
+        mockMvc.perform(get("/custom/image/{uuid}", id).param("size", "thumb").param("download", "x")
+                        .header(HttpHeaders.AUTHORIZATION, auth()))
+                .andExpect(status().isBadRequest());
+    }
+
+    private String downloadHeader(UUID id, String requested) throws Exception {
+        String header = mockMvc.perform(get("/custom/image/{uuid}", id).param("download", requested)
+                        .header(HttpHeaders.AUTHORIZATION, auth()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION);
+        assertThat(header).doesNotContain("\r", "\n");
+        return header;
+    }
+
+    private String downloadName(UUID id, String requested) throws Exception {
+        ContentDisposition disposition = ContentDisposition.parse(downloadHeader(id, requested));
+        assertThat(disposition.isAttachment()).isTrue();
+        return disposition.getFilename();
     }
 
     /**
