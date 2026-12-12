@@ -54,7 +54,7 @@ PersonBase (@MappedSuperclass, extends Auditable) — uuid (@Id), name, surname,
   ├── Technician @ManyToMany images + primaryImageUuid
   └── Participant — id: Long (business key, unique), birthDate, image @OneToOne
 CourseType  — id: UUID (@Id, column course_type_uuid), code (unique), description
-CourseCounter — uuid (@Id), counter (unique), image @OneToOne
+CourseCounter — uuid (@Id), counter (unique), image @OneToOne (the group photo of that course edition)
 Courses     — uuid (@Id), id: Long, participant @ManyToOne, courseType @ManyToOne, date range, trainers/lecturers/technicians @ManyToMany
 Image       — id: UUID, contentType, thumb metadata (no bytes)
 ImageBlob   — id = Image id (assigned), data + thumbData @Lob; not Auditable, never loaded by a list

@@ -290,6 +290,19 @@ class CustomDBControllerImageTest {
      * counter actually had an image.
      */
     @Test
+    void courseCounterForms_labelTheImageAsAGroupPhoto() throws Exception {
+        String html = mockMvc.perform(get("/course-counter-service")
+                        .header(HttpHeaders.AUTHORIZATION, auth()))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html)
+                .as("the shared image editor takes its label from the page")
+                .contains(">Group photo</label>")
+                .contains("No group photo yet.")
+                .doesNotContain(">Image</label>");
+    }
+
+    @Test
     void courseCounterTable_rendersAThumbnailWithARealAltText() throws Exception {
         UUID image = imageService.saveImage(new byte[]{1, 2, 3}, "image/jpeg").getId();
         Long counter = System.nanoTime() % 100000;
@@ -304,7 +317,7 @@ class CustomDBControllerImageTest {
                 .contains("/custom/image/" + image + "?size=thumb");
         assertThat(html)
                 .as("alt must name the record, not leak an escape sequence")
-                .contains("alt=\"Photo of course counter " + counter + "\"");
+                .contains("alt=\"Group photo of course counter " + counter + "\"");
         assertThat(html)
                 .as("no escape sequence written out literally by a migration script")
                 .doesNotContain("x27");
