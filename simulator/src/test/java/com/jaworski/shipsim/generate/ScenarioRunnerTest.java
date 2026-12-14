@@ -9,15 +9,19 @@ import com.jaworski.shipsim.scenario.Scenario;
 import com.jaworski.shipsim.scenario.ScenarioLoader;
 import com.jaworski.shipsim.scenario.ShipSpec;
 import com.jaworski.shipsim.scenario.ShipState;
+import com.jaworski.shipsim.sink.JsonlSink;
 import com.jaworski.shipsim.sink.TaggedFrame;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ScenarioRunnerTest {
 
     private static final Path SCENARIOS = Path.of("scenarios");
+    private static final Path FAULTS_FIXTURE = Path.of("..", "src", "test", "resources", "frames", "faults.jsonl");
     private static List<TaggedFrame> frames;
 
     @BeforeAll
@@ -182,6 +187,42 @@ class ScenarioRunnerTest {
         assertEquals('w', glued.bytes()[50]);
         assertEquals(FrameEncoder.LF, glued.bytes()[76]);
         assertEquals("glue-next", glued.fault());
+    }
+
+    @Test
+    void jitterGivesEachShipItsOwnGapsBetweenOneAndTwoSeconds() throws IOException {
+        Map<String, MotionParams> params = ScenarioLoader.loadShipParameters(SCENARIOS.resolve("ships.yaml"));
+        Scenario scenario = ScenarioLoader.load(SCENARIOS.resolve("six-ships.yaml"), params)
+                .withDuration(Duration.ofSeconds(300));
+        Map<String, List<Double>> times = new HashMap<>();
+        ScenarioRunner runner = new ScenarioRunner(scenario, true);
+        while (runner.hasNext()) {
+            for (TaggedFrame f : runner.next().frames()) {
+                times.computeIfAbsent(f.ship(), k -> new ArrayList<>()).add(f.seconds());
+            }
+        }
+
+        assertEquals(6, times.size());
+        times.forEach((ship, seconds) -> {
+            for (int i = 1; i < seconds.size(); i++) {
+                double gap = seconds.get(i) - seconds.get(i - 1);
+                assertTrue(gap > 1.0 && gap < 2.0, ship + " gap " + gap);
+            }
+        });
+        assertNotEquals(times.get("w1").get(1), times.get("b2").get(1), "ships must not be in step");
+    }
+
+    @Test
+    void withoutJitterTheOutputIsStillTheApplicationsFixture(@TempDir Path dir) throws IOException {
+        // the application's ScenarioFixtureTest replays this file, written by the tick-per-rate path
+        Path written = dir.resolve("faults.jsonl");
+        try (JsonlSink sink = new JsonlSink(written)) {
+            for (TaggedFrame frame : frames) {
+                sink.send(frame);
+            }
+        }
+
+        assertEquals(Files.readString(FAULTS_FIXTURE), Files.readString(written));
     }
 
     private static Scenario oneShip(Duration duration, List<FaultSpec> faults) {

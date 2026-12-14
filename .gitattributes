@@ -5,3 +5,5 @@ docker-compose*.yml text eol=lf
 # cmd can fail to find GOTO/CALL labels in LF-only batch files, so they keep CRLF.
 *.bat text eol=crlf
 *.cmd text eol=crlf
+# Test fixtures compared byte for byte; the simulator's JsonlSink writes them with LF.
+*.jsonl text eol=lf

@@ -9,7 +9,7 @@ import java.util.Set;
 /**
  * A whole scenario: the frame rate, how long it runs, the ships and the faults.
  *
- * @param rate     the gap between two frames of one ship
+ * @param rate     the gap between two frames of one ship (not used by {@code generate --jitter})
  * @param duration how long the scenario runs, or null for "until stopped"
  * @param ships    at least one
  * @param faults   kept sorted by time; every fault names a ship of the scenario
