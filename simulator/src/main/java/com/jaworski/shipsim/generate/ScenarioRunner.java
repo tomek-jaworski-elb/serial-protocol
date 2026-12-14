@@ -1,6 +1,7 @@
 package com.jaworski.shipsim.generate;
 
 import com.jaworski.shipsim.codec.Frame;
+import com.jaworski.shipsim.Durations;
 import com.jaworski.shipsim.codec.FrameEncoder;
 import com.jaworski.shipsim.motion.ShipMotion;
 import com.jaworski.shipsim.scenario.FaultKind;
@@ -23,22 +24,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Turns a scenario into ticks. Each tick, every ship first takes the timeline entries that are
- * due, then produces its frame, has any due fault applied to it, and finally moves on by one
- * frame interval. Nothing here is random, so the same scenario always yields the same bytes.
+ * Turns a scenario into ticks. Each tick, every ship that is due first takes the timeline entries
+ * that are due, then produces its frame, has any due fault applied to it, and finally moves on by
+ * its own frame interval. By default that is the scenario rate for every ship, so all ships are
+ * due together and nothing is random: the same scenario always yields the same bytes. With
+ * {@code jitter}, each ship draws its own interval for every frame, uniformly between 1 s and 2 s
+ * (both excluded), so a tick holds the frames of the ships due at that instant, usually one, and
+ * the scenario rate is ignored.
  *
  * <p>Rules beyond the fault table: a fault due while its ship is silent stays queued and fires
  * on the first frame after the silence (a held {@code glue-next} frame waits the same way); a
- * {@code glue-next} on the last tick of a run has nothing to glue to, so the frame goes out as
- * it is; several faults due on one tick all apply, and the message is tagged with their names
+ * {@code glue-next} on a ship's last frame of a run has nothing to glue to, so the frame goes out
+ * as it is; several faults due on one frame all apply, and the message is tagged with their names
  * joined by {@code +}; a {@code glue-next} that arrives while a frame is already held adds to
  * what is held, so three frames can arrive as one message.</p>
  */
 public final class ScenarioRunner implements Iterator<ScenarioRunner.Tick> {
 
-    /** Everything emitted at one instant, ships in scenario order. */
+    /**
+     * The frames of the ships due at one instant, in scenario order: every ship by default, usually
+     * a single ship with jitter.
+     */
     public record Tick(Duration at, List<TaggedFrame> frames) {
     }
 
@@ -46,22 +55,27 @@ public final class ScenarioRunner implements Iterator<ScenarioRunner.Tick> {
     static final String UNKNOWN_PREFIX = "x9";
     static final String FAULT_SEPARATOR = "+";
     private static final int DELIMITER_LENGTH = 2;
+    static final Duration MIN_GAP = Duration.ofSeconds(1);
+    static final Duration MAX_GAP = Duration.ofSeconds(2);
 
     private final Scenario scenario;
     private final List<ShipRun> ships = new ArrayList<>();
     private final FrameEncoder encoder = new FrameEncoder();
-    private final double dtSeconds;
-    private long tickIndex;
+    private final boolean jitter;
 
     public ScenarioRunner(Scenario scenario) {
+        this(scenario, false);
+    }
+
+    public ScenarioRunner(Scenario scenario, boolean jitter) {
         this.scenario = scenario;
-        this.dtSeconds = scenario.rate().toNanos() / 1_000_000_000.0;
+        this.jitter = jitter;
         Map<String, ShipRun> byPrefix = new LinkedHashMap<>();
         for (ShipSpec spec : scenario.ships()) {
             if (spec.model() == null) {
                 throw new IllegalArgumentException("ship " + spec.prefix() + " has no motion parameters");
             }
-            ShipRun run = new ShipRun(spec, spec.model());
+            ShipRun run = new ShipRun(spec, spec.model(), jitter ? randomGap() : Duration.ZERO);
             ships.add(run);
             byPrefix.put(spec.prefix(), run);
         }
@@ -77,7 +91,18 @@ public final class ScenarioRunner implements Iterator<ScenarioRunner.Tick> {
 
     @Override
     public boolean hasNext() {
-        return scenario.duration() == null || at(tickIndex).compareTo(scenario.duration()) < 0;
+        return scenario.duration() == null || nextTickAt().compareTo(scenario.duration()) < 0;
+    }
+
+    /** The earliest instant at which a ship is due. */
+    private Duration nextTickAt() {
+        return ships.stream().map(s -> s.nextAt).min(Duration::compareTo).orElse(Duration.ZERO);
+    }
+
+    /** Uniform over ({@link #MIN_GAP}, {@link #MAX_GAP}), both ends excluded. */
+    private static Duration randomGap() {
+        long min = MIN_GAP.toNanos();
+        return Duration.ofNanos(min + 1 + ThreadLocalRandom.current().nextLong(MAX_GAP.toNanos() - min - 1));
     }
 
     @Override
@@ -85,21 +110,21 @@ public final class ScenarioRunner implements Iterator<ScenarioRunner.Tick> {
         if (!hasNext()) {
             throw new NoSuchElementException();
         }
-        Duration at = at(tickIndex);
-        double seconds = at.toNanos() / 1_000_000_000.0;
-        boolean lastTick = scenario.duration() != null && at(tickIndex + 1).compareTo(scenario.duration()) >= 0;
+        Duration at = nextTickAt();
+        double seconds = Durations.seconds(at);
         List<TaggedFrame> frames = new ArrayList<>();
         for (ShipRun ship : ships) {
+            if (ship.nextAt.compareTo(at) > 0) {
+                continue;
+            }
+            Duration gap = jitter ? randomGap() : scenario.rate();
+            boolean lastTick = scenario.duration() != null && at.plus(gap).compareTo(scenario.duration()) >= 0;
             ship.applyTimeline(at);
             emit(ship, at, seconds, lastTick, frames);
-            ship.motion.step(dtSeconds);
+            ship.motion.step(Durations.seconds(gap));
+            ship.nextAt = at.plus(gap);
         }
-        tickIndex++;
         return new Tick(at, frames);
-    }
-
-    private Duration at(long index) {
-        return scenario.rate().multipliedBy(index);
     }
 
     private void emit(ShipRun ship, Duration at, double seconds, boolean lastTick, List<TaggedFrame> out) {
@@ -181,11 +206,13 @@ public final class ScenarioRunner implements Iterator<ScenarioRunner.Tick> {
         final Set<String> heldFaults = new LinkedHashSet<>();
         int nextTimelineEntry;
         Duration silentUntil;
+        Duration nextAt;
         byte[] held;
 
-        ShipRun(ShipSpec spec, MotionParams params) {
+        ShipRun(ShipSpec spec, MotionParams params, Duration firstAt) {
             this.spec = spec;
             this.motion = new ShipMotion(spec, params);
+            this.nextAt = firstAt;
         }
 
         void applyTimeline(Duration at) {

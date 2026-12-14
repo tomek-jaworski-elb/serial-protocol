@@ -68,8 +68,19 @@ model that has the inertia of the real ones.
 | `--ships <file>` | per-ship motion parameters; default: `ships.yaml` next to the scenario, if present |
 | `--to <sink>` | `udp://host:port` (default `udp://localhost:2222`), `jsonl://path`, `file://path`, `stdout` |
 | `--duration <duration>` | overrides the scenario's `duration` |
-| `--speed <factor>` | divides the gap between ticks on a live sink; the motion itself is unchanged |
+| `--speed <factor>` | divides every wait between sends on a live sink; the motion itself is unchanged |
 | `--loop` | start the scenario over at its end until Ctrl+C |
+| `--jitter` | each ship sends at its own moments, a random 1 to 2 s apart (see below) |
+
+With `--jitter` the gap between two frames of one ship is drawn afresh for every frame, more
+than 1 s and less than 2 s, so the ships are out of step; the scenario's `rate` is not used and
+the motion advances by the real gap. Three things change it: `--speed` divides it (`2.0` gives
+0.5 to 1 s), a `silence` fault stops the ship for its `seconds`, and the wrap of `--loop` can
+leave one ship up to about 4 s between its last frame of a pass and its first of the next,
+because each pass starts every ship afresh (its first frame comes 1 to 2 s after the start, in
+its start pose). Timeline entries and faults fire on the ship's first frame at or after their
+`at`, so up to 2 s late. There is no seed, so the output is not repeatable: a file sink accepts
+`--jitter` and records the random times, but never regenerate the fixtures with it.
 
 A scenario:
 
@@ -112,20 +123,21 @@ Faults, each hitting one ship at one time:
 |---|---|---|
 | `bad-crc` | the checksum byte is off by one | dropped before `/json` |
 | `crlf-in-payload` | heading 333.8 degrees, so bytes 2-3 are CR LF | over UDP it decodes normally; a serial listener would split it into two rejected fragments |
-| `glue-next` | this frame without its CR LF, glued to the ship's next one, sent one tick later | two 27-byte frames: dropped (`isCRCValid=false`); two Lady Marie frames: the second one is recovered |
+| `glue-next` | this frame without its CR LF, glued to the ship's next one, sent with that frame (one tick later by default) | two 27-byte frames: dropped (`isCRCValid=false`); two Lady Marie frames: the second one is recovered |
 | `unknown-prefix` | prefix `x9`, checksum valid | `modelName=-1`: `Model -1` in the chart's status line, no hull |
-| `burst` | `count` copies in one tick (default 100) | nothing is dropped |
+| `burst` | `count` copies at once (default 100) | nothing is dropped |
 | `silence` | nothing for `seconds` (default 30s); the ship keeps moving | the "Updated" time in the tooltip grows |
 
 Rules the table implies: a fault due while its ship is silent stays queued and fires on the
 first frame after the silence (a held `glue-next` frame waits the same way); a `glue-next` on
-the last tick of a run has nothing to glue to, so the frame goes out as it is; several faults
-due on one tick all apply and the message is tagged with their names joined by `+`
+a ship's last frame of a run has nothing to glue to, so the frame goes out as it is; several
+faults due on one frame all apply and the message is tagged with their names joined by `+`
 (`bad-crc+burst`); a `glue-next` that arrives while a frame is already held adds to it, so
 three frames can arrive as one message.
 
 Timing: a live sink is paced against a schedule, so the time spent sending does not stretch
-the gaps and the wrap of `--loop` keeps the same gap as any other tick. `--loop` needs a live
+the gaps and the wrap of `--loop` keeps the same gap as any other tick (not with `--jitter`, see
+above). `--loop` needs a live
 sink. A UDP sink does not care whether anything listens: start the simulator before the
 application or restart the application mid-run, and the frames sent meanwhile are simply lost.
 
@@ -142,7 +154,7 @@ is exactly how the application logs and the `stdout` sink print them.
 ### Sinks
 
 - `udp://host:port` — one datagram per frame, the way into a running application; paced at
-  the scenario rate.
+  the scenario rate (with `--jitter`, at each ship's own random moments).
 - `jsonl://path` — one JSON object per message with its `seconds`, `ship`, `fault` and `bytes`;
   the format of the application's fixtures in `src/test/resources/frames/`. Written at once.
 - `file://path` — the raw frames concatenated into a file (created or truncated). Written at once.
