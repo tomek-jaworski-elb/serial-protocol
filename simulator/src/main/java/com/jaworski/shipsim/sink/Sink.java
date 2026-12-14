@@ -13,8 +13,9 @@ public interface Sink extends AutoCloseable {
     }
 
     /**
-     * Whether the sender should wait between ticks. A live transport is paced at the scenario
-     * rate; a file is written at once.
+     * Whether the sender should wait between ticks. A live transport is paced by the generator's
+     * schedule (the scenario rate, or each ship's random gaps with {@code --jitter}); a file is
+     * written at once.
      */
     default boolean paced() {
         return true;

@@ -26,6 +26,11 @@ public final class Durations {
         return Duration.ofNanos(Math.round(millis * 1_000_000));
     }
 
+    /** {@code d} in seconds, the unit of the motion model and the fixtures. */
+    public static double seconds(Duration d) {
+        return d.toNanos() / 1_000_000_000.0;
+    }
+
     /** {@code d / speed}: a speed of 2 halves every gap, a speed of 0.5 doubles it. */
     public static Duration scale(Duration d, double speed) {
         if (!(speed > 0) || Double.isInfinite(speed)) {

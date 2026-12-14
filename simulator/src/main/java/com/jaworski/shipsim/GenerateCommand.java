@@ -42,11 +42,15 @@ public class GenerateCommand implements Callable<Integer> {
     String duration;
 
     @Option(names = "--speed", defaultValue = "1.0", paramLabel = "<factor>",
-            description = "Divides the gap between ticks on a live sink; the motion itself is unchanged (default: ${DEFAULT-VALUE}).")
+            description = "Divides every wait between sends on a live sink, the 1-2 s gaps of --jitter too; the motion itself is unchanged (default: ${DEFAULT-VALUE}).")
     double speed;
 
     @Option(names = "--loop", description = "Start the scenario over at its end until interrupted.")
     boolean loop;
+
+    @Option(names = "--jitter", description = "Each ship sends at its own moments: a random gap of 1 to 2 s (exclusive) "
+            + "between its frames, drawn afresh every frame (divided by --speed); the scenario rate is ignored and the output is not repeatable.")
+    boolean jitter;
 
     private final PrintStream err = System.err;
 
@@ -57,7 +61,6 @@ public class GenerateCommand implements Callable<Integer> {
         if (duration != null) {
             plan = plan.withDuration(Durations.parse(duration));
         }
-        Duration gap = Durations.scale(plan.rate(), speed);
         long sent = 0;
         try (Sink sink = SinkUri.open(to)) {
             if (!sink.paced() && plan.duration() == null) {
@@ -70,15 +73,18 @@ public class GenerateCommand implements Callable<Integer> {
             }
             err.println("Generating " + plan.ships().size() + " ship(s) from " + scenario + " to " + sink
                     + (plan.duration() == null ? ", until interrupted" : ", for " + plan.duration().toSeconds() + " s")
-                    + (loop ? ", looping" : ""));
+                    + (loop ? ", looping" : "") + (jitter ? ", jittered" : ""));
             Pacer pacer = new Pacer();
             do {
-                ScenarioRunner runner = new ScenarioRunner(plan);
+                ScenarioRunner runner = new ScenarioRunner(plan, jitter);
+                // Time of the previous tick; a looped pass waits one rate (default) or up to the first frame (jitter).
+                Duration previousAt = jitter ? Duration.ZERO : plan.rate().negated();
                 while (runner.hasNext()) {
-                    if (sink.paced()) {
-                        pacer.next(gap);
-                    }
                     Tick tick = runner.next();
+                    if (sink.paced()) {
+                        pacer.next(Durations.scale(tick.at().minus(previousAt), speed));
+                    }
+                    previousAt = tick.at();
                     for (TaggedFrame frame : tick.frames()) {
                         sink.send(frame);
                         sent++;
