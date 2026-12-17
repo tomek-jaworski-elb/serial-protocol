@@ -9,6 +9,7 @@ import ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy;
 import ch.qos.logback.core.util.FileSize;
 import com.jaworski.serialprotocol.configuration.TracksProperties;
 import com.jaworski.serialprotocol.dto.tracks.TrackQueryResult;
+import com.jaworski.serialprotocol.nmea.NmeaOutput;
 import com.jaworski.serialprotocol.resources.Resources;
 import com.jaworski.serialprotocol.serial.SessionType;
 import com.jaworski.serialprotocol.service.WebSocketPublisher;
@@ -78,7 +79,7 @@ class IngestDuringTrackQueryTest {
         publisher = mock(WebSocketPublisher.class);
         MassageValuesOperations values = new MassageValuesOperations();
         ingest = new FrameIngestService(publisher, new JsonMapperService(),
-                new MessageTranslator(new MessageCommon(values), new MessageLadyMarie(values)));
+                new MessageTranslator(new MessageCommon(values), new MessageLadyMarie(values)), mock(NmeaOutput.class));
         Resources resources = mock(Resources.class);
         when(resources.getLogFilePath()).thenReturn(logs.toString());
         when(resources.getTrackingLogFileName()).thenReturn("tracking");

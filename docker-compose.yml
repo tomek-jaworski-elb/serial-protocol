@@ -27,8 +27,12 @@ services:
             - SYNC_NODE_NAME=${SYNC_NODE_NAME:-}
             - SYNC_MODE=${SYNC_MODE:-ACTIVE}
             - SYNC_BACKUP_KEEP=${SYNC_BACKUP_KEEP:-20}
+            # NMEA/AIS for chart programs on ports 10111-10116 (no login); `NMEA_OUTPUT_ENABLED=false` in .env turns it off.
+            - NMEA_OUTPUT_ENABLED=${NMEA_OUTPUT_ENABLED:-true}
+            - NMEA_OUTPUT_FULL_SCALE_SPEED=${NMEA_OUTPUT_FULL_SCALE_SPEED:-false}
         ports:
             - "8081:443"
+            - "10111-10116:10111-10116"  # NMEA output, one port per ship
         networks:
           backend:
         healthcheck:

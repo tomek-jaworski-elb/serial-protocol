@@ -2,6 +2,7 @@
 paths:
   - "src/main/java/**/serial/**"
   - "src/main/java/**/udp/**"
+  - "src/main/java/**/nmea/**"
   - "src/main/java/**/thread/**"
   - "src/main/java/**/service/ingest/**"
   - "src/main/java/**/service/tracks/**"
@@ -12,7 +13,7 @@ paths:
   - "src/main/java/**/dto/Models.java"
   - "src/main/java/**/dto/ModelTrackDTO.java"
   - "src/main/resources/logback-spring.xml"
-  - "src/test/java/**/{serial,udp,golden}/**"
+  - "src/test/java/**/{serial,udp,nmea,golden}/**"
   - "src/test/resources/frames/**"
   - "src/test/resources/golden/**"
   - "simulator/**"
@@ -65,6 +66,12 @@ The enum declares `CHERRY_LADY` before `DORCHERTER_LADY`; order is irrelevant, l
 
 ## UDP server
 Optional UDP listener: `udp.server.enabled=${UDP_SERVER_ENABLED:true}`, port `udp.server.port=${UDP_SERVER_PORT:2222}`, buffer `udp.server.buffer-size`. When disabled, `UdpServer`, `UdpDispatcher` and `UdpPacketHandlerImpl` are not created at all (`@ConditionalOnBooleanProperty`). `UdpServer` → `UdpDispatcher` → `UdpPacketHandlerImpl` → `FrameIngress`; properties bound by `UdpProperties`. A datagram is treated exactly like a serial frame — logged as `"From UDP <sender> Received delimited message: [...]"` (the phrase the simulator's replay parses, so a UDP-fed session can be replayed from `log.log`), published raw on `/rs`, translated, dropped unless the checksum verifies, then published on `/json` — so UDP is the transport for simulated traffic. It used to skip `/rs` and the checksum gate; that is why the pipeline was pulled out of the adapters. The port has no authentication: stray datagrams are logged at WARN (no stack trace) and, like serial noise, shown raw on `/terminal`; the lab compose does not publish the port.
+
+## NMEA output
+`nmea/` sends every ship to chart programs (OpenCPN, qtVlm, SEAiq Pilot) as NMEA 0183 / AIS over TCP: `nmea.output.enabled=${NMEA_OUTPUT_ENABLED:true}`, port `nmea.output.base-port` (10110) + ship id. On its own port a ship is the own ship (`RMC`, `HDT`, `VDO`), on the others an AIS target (`VDM`). `FrameIngestService` calls `NmeaOutput.publish` after the checksum gate, next to `/json`; it only fills bounded queues and never waits for a client, so keep socket writes out of it. The bean always exists, `isAutoStartup()` decides whether the ports open; a busy port is logged and does not stop the application (unlike `UdpServer`).
+- **Conversions:** position with `EncChart.toWgs84`; speed / √24, because the frame carries full-scale knots (`nmea.output.full-scale-speed` sends them unchanged); heading + 9 - 11.85 as on `/chart`; course from the grid positions of the last 3 s - 11.85. Nothing is sent for a silent ship: repeating a position would hide the loss. A position more than 10 km from the origin of the lake grid is dropped: it is a broken or forged frame and would not fit the sentences.
+- **Log of connections:** `NmeaClient` logs every connection and its end once, with address, name, ship, counters and reason. `logback-spring.xml` sends the whole package also to `logs/nmea.log`; the package name there is text and `NmeaOutputTest` checks it. The small send buffer and keep-alive are what make a lost device appear in the log after about a minute.
+- Reasons, owner decisions and tests with programs: [`docs/nmea-output-plan.md`](docs/nmea-output-plan.md), [`docs/nmea-output-research.md`](docs/nmea-output-research.md).
 
 ## Data simulator (`simulator/`)
 `simulator/` is a separate Maven build (own `pom.xml`, no Spring, Java 25, picocli 4.7.7, Jackson 3), **not** a module of this pom: the application never depends on it. It feeds frames to a running application over UDP — the default sink is `udp://localhost:2222` — so they enter through `FrameIngress` like a serial frame. Build with `.\mvnw.cmd -f simulator/pom.xml verify`; `run-sim.bat` builds the JAR when missing and runs it with the JDK from `JAVA_HOME` (the JAR is compiled for Java 25, a Java 21 on `PATH` refuses it). Commands: `replay` (recorded `Received delimited message: [...]` lines; `docs/LogTerminal.txt` holds 61 frames of all six ships), `generate` (a YAML scenario in `simulator/scenarios/`: ships moved by a Nomoto first-order yaw model with `K`, `T`, `accel-time` per ship from `scenarios/ships.yaml`, scripted `engine` uncoupled from speed by decision, six fault kinds) and `raw`. `generate --to jsonl://...` wrote the application's fixtures in `src/test/resources/frames/` (`six-ships.jsonl`, `faults.jsonl`), which `ScenarioFixtureTest` replays through `MessageTranslator`; regenerate them from the same scenarios when the scenarios change. The codec contract with this application is the golden file (invariants in `CLAUDE.md`). Plan, decisions and what was dropped: [`docs/e2e-simulator-plan.md`](docs/e2e-simulator-plan.md); usage: [`simulator/README.md`](simulator/README.md). When watching `/chart`, keep its tab in the foreground — `chart-script.js` closes the `/json` socket of a hidden tab and reopens it when the tab is shown — and keep `app.runs.test-enabled` at `false`: that older flag only animates hulls in the browser (`runShipTest` in `chart-script.js`, no frames, nothing on `/terminal` or `/tracks`) and would fight the simulator for the same hulls.

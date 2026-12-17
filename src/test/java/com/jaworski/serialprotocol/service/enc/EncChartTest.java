@@ -47,6 +47,15 @@ class EncChartTest {
     }
 
     @Test
+    void lakeMetresConvertBackToTheirPosition() {
+        double[] buoy = {19.5092385, 53.6077478};
+        double[] lake = EncChart.toLake(buoy, 2);
+
+        // toLake rounds to a centimetre, about 1.5e-7 degrees
+        assertThat(EncChart.toWgs84(lake[0], lake[1])).containsExactly(buoy, within(2e-7));
+    }
+
+    @Test
     void objectsCarryWhatThePagesNeed() throws IOException {
         JsonNode json = json(chart(S57TestFile.lake().build()));
 
