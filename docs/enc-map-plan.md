@@ -1,6 +1,6 @@
 # ENC chart background (`/chart`, `/tracks`) — implementation plan
 
-> Status: 2026-12-16, all decisions taken (Q1-Q13). All four stages are done on branch `enc-chart`, except the check on a real phone.
+> Status: 2026-12-16, all decisions taken (Q1-Q14). All four stages are done on branch `enc-chart`, except the check on a real phone.
 
 Primary goal: an operator puts an S-57 ENC file of the lake on the server, restarts the application, and both
 `/chart` and `/tracks` show that chart, sharp at every zoom, with ships in the right place.
@@ -11,7 +11,7 @@ Primary goal: an operator puts an S-57 ENC file of the lake on the server, resta
 |---|---|---|
 | Q1 | Form | Vector drawing in the browser, not a pre-rendered raster. |
 | Q2 | Who updates the chart | The operator, on the server; the application reads the `.000` file itself. |
-| Q3 | No ENC file configured | The current map stays. The ENC file is not published in this (public) repository. |
+| Q3 | No ENC file configured | The current map stays (since Q14 this means a blank setting). The ENC file is not published in this (public) repository. |
 | Q4 | Amount of detail | Appears with the zoom, no switch. Driven by the chart's own `SCAMIN`, coefficient 0.5. |
 | Q5 | Thresholds | In a configuration file: one general value plus optional values per group. |
 | Q6 | PDF print | Detail is chosen from the size of the printed area, not from the screen zoom. |
@@ -22,6 +22,7 @@ Primary goal: an operator puts an S-57 ENC file of the lake on the server, resta
 | Q11 | Keeping the chart out of Git | `.gitignore` covers `/docs/ENC_*.zip`, `*.000` and `/config/` (done 2026-12-16). |
 | Q12 | Permission | The owner confirms that the chart's authors agreed to its use in the application (2026-12-16). Publishing the file itself is not covered, so Q3 and Q11 stand. |
 | Q13 | Underwater obstructions | `OBSTRN` belongs to the `marks` group and uses the buoys' threshold (1999) instead of its own `SCAMIN` (499), so the four obstructions appear together with the buoys and are always printed. |
+| Q14 | Default (2026-12-17, changes Q3) | The configuration uses the ENC chart: `config/chart.000` unless `CHART_ENC_FILE` says otherwise. A missing file is handled like a bad one (Q7); blank gives the map image. The file itself stays out of the repository. |
 
 Assumptions stated to the owner, to be confirmed with this plan:
 

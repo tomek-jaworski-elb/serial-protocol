@@ -12,6 +12,8 @@ paths:
   - "docs/chart-map-view.md"
   - "docs/follow-mode-spec.md"
   - "docs/enc-map-plan.md"
+  - "docs/enc-chart-update.md"
+  - "docs/enc-chart-measure.py"
 ---
 
 # Web surface, chart map and follow mode
@@ -36,11 +38,11 @@ A single Konva stage with four layers bottom-to-top: map (the image or the ENC c
 An optional external map (`chart.map.file`, `ChartMapProperties`, served by `MapImageController` at `/map-image`) replaces the whole fallback chain: the pages set `MAP_IMAGE_URL` before `map-image.js`, and there is no fallback to the bundled map if it fails to load. The file must be a JPEG or PNG of exactly 2666 × 4000, checked once at start-up (a set but bad file stops it; blank means the bundled map), and `/map-image` serves it only while its mtime and size still match that check. `ChartMapProperties.MAP_WIDTH`/`MAP_HEIGHT` must equal `MAP_WIDTH`/`MAP_HEIGHT` in `map-image.js`; `ChartMapPropertiesTest` compares them. A failed load reveals `#mapLoadError` through `reportMapLoadError()`.
 
 ### ENC chart
-Full reference: [`docs/chart-map-view.md`](docs/chart-map-view.md) § ENC chart; decisions and measurements: [`docs/enc-map-plan.md`](docs/enc-map-plan.md).
+Full reference: [`docs/chart-map-view.md`](docs/chart-map-view.md) § ENC chart; decisions and measurements: [`docs/enc-map-plan.md`](docs/enc-map-plan.md). A new edition of the chart, or a chart that looks misplaced: follow [`docs/enc-chart-update.md`](docs/enc-chart-update.md); the constants in `toLake()` stay as they are.
 
-With `chart.enc.file` set, `EncChart` reads the S-57 file once at start-up and `GET /enc-chart` serves it as JSON in lake metres; `common/enc-chart.js` draws it on both pages instead of the image. The pages call `showMap()` and never load a map themselves.
+`chart.enc.file` defaults to `config/chart.000` (blank = the map image). `EncChart` reads the S-57 file once at start-up and `GET /enc-chart` serves it as JSON in lake metres; `common/enc-chart.js` draws it on both pages instead of the image. The pages call `showMap()` and never load a map themselves.
 
-- **A bad chart file never stops the start-up** (unlike `chart.map.file`): the map image stays, both pages show `#encChartError`, and the reason goes only to the log.
+- **A missing or bad chart file never stops the start-up** (unlike `chart.map.file`): the map image stays, both pages show `#encChartError`, and the reason goes only to the log.
 - **Zoom and pan limits come from `mapBounds`** (`wholeMapScale()`, `clampToMap()` in `map-image.js`), never from `MAP_WIDTH`/`MAP_HEIGHT`: the ENC area is larger than the image and does not start at 0,0. Positions and calibration stay in the 2666 × 4000 space.
 - **The chart is one Konva shape that reads the canvas transform**, so it needs nothing from the stage. Its geometry is an off-screen picture that is copied per frame, stretched while the zoom changes and redrawn 250 ms later; drawing it on every frame was measured as too slow for phones.
 - **`willReadFrequently` on the label pictures is a fix, not a leftover**: without it Chrome's GPU lost parts of letters.

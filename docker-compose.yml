@@ -15,8 +15,9 @@ services:
             - TRACKS_LOG_ZONE=Europe/Warsaw  # must match TZ: the zone tracking.log timestamps are written in
             # Optional external chart map: JPEG/PNG exactly 2666x4000, e.g. /app/config/map.jpg (file in ./config). Blank = bundled map.
             - CHART_MAP_FILE=${CHART_MAP_FILE:-}
-            # Optional ENC chart (S-57, .000) drawn instead of the map image, e.g. /app/config/chart.000 (file in ./config). Blank = none.
-            - CHART_ENC_FILE=${CHART_ENC_FILE:-}
+            # ENC chart (S-57, .000) drawn instead of the map image; copy it to ./config/chart.000, it is not in the repository.
+            # `CHART_ENC_FILE=` (blank) in .env = the map image; "-" and not ":-", or blank would mean the default.
+            - CHART_ENC_FILE=${CHART_ENC_FILE-/app/config/chart.000}
             # Sync backups (docs/sync-spec.md) outlive the container on the volume below.
             - SYNC_BACKUP_DIR=/app/sync-backups
             # Staged sync uploads (up to 2 GB each) live on a disk volume, never on the /tmp tmpfs below (RAM).

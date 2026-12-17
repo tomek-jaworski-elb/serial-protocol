@@ -92,7 +92,7 @@ public class EncChart {
             }
         }
         if (reason != null) {
-            log.error("ENC chart {} is not used, the map image stays: {}; fix the file or unset chart.enc.file (CHART_ENC_FILE), then restart",
+            log.error("ENC chart {} is not used, the map image stays: {}; fix the file or set chart.enc.file (CHART_ENC_FILE) to blank, then restart",
                     file, reason);
         }
         json = chart;

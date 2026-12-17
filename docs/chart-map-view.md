@@ -87,14 +87,14 @@ The bundled map can be replaced without a rebuild by an external file.
 An electronic navigational chart (S-57 base cell, `.000`) can be drawn instead of the map image on `/chart`, `/tracks`
 and in the `/tracks` PDF. Decisions and measurements: [`enc-map-plan.md`](enc-map-plan.md).
 
-- Property `chart.enc.file`; env `CHART_ENC_FILE`; command line `--chart.enc.file=D:\maps\chart.000`. Unset or blank means no
-  chart: the map image, as before. Docker: [`deploy/README.md`](../deploy/README.md) § Troubleshooting.
+- Property `chart.enc.file`; env `CHART_ENC_FILE`; command line `--chart.enc.file=D:\maps\chart.000`. The default is
+  `config/chart.000` in the working directory (`/app/config/chart.000` in Docker); blank means the map image. Docker: [`deploy/README.md`](../deploy/README.md) § Troubleshooting.
 - **The chart file is not in this public repository** and must not be added: it is not ours to publish. `.gitignore` covers
   `*.000`, `docs/ENC_*.zip` and `config/`. Automated tests build a small synthetic chart (`S57TestFile`); the tests against
   the real one run only with `-Denc.file=<path>`.
 - The file is read once, at start-up (10 MB at most), and kept in memory; replacing it needs a restart. `GET /enc-chart`
   serves it as JSON to everyone who may open `/chart`.
-- **A bad file never stops the start-up**, unlike `chart.map.file`. The map image (bundled or external) is shown with the red
+- **A missing or bad file never stops the start-up**, unlike `chart.map.file`. The map image (bundled or external) is shown with the red
   notice `#encChartError`; the reason is only in the log (`ENC chart ... is not used`). The notice also appears when the page
   cannot load `/enc-chart`. A chart that does not cover the lake counts as bad.
 - A chart without depth areas works too: the water then has one colour.
@@ -117,6 +117,14 @@ Text that would overlap other text is skipped, names before soundings; symbols a
 
 In print the scale follows from the printed area, not from the screen zoom, and the `marks` group is always printed. On a
 whole-lake page the marks in the port therefore stand close together and partly overlap.
+
+### Reference points
+
+`/chart?points` marks the ten points the telemetry was calibrated with in 2024 (`REFERENCE_POINTS` in `chart-script.js`), on
+the map image and on an ENC chart alike. They were matched to the map image, so they fit it exactly. On the ENC chart the
+quays agree, but two leading beacons are 4-5 m off and the far shore (`zatoka`, `Wiata END jeziora`) is 24-38 m off; there
+OpenStreetMap agrees with the ENC chart. SBM and FPSO prove nothing on it: the ENC chart was placed by them.
+`app.runs.test-enabled=true` shows the points too, together with its six test ships.
 
 ## Follow mode
 
