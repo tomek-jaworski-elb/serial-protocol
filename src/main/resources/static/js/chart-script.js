@@ -594,7 +594,7 @@ function advanceFollowAngle(dt) {
 // actually in motion and stops rescheduling the moment both the hulls and the chart
 // angle have arrived — a fleet lying still costs nothing. That matters more here than
 // usual: while following, each frame redraws the map layer, which at 6-12x zoom is a
-// heavily magnified raster.
+// heavily magnified raster, or a copy of the ENC picture with its labels drawn again.
 function animationTick(now) {
     animationRafId = null;
     const dt = animationLastFrameTime ? Math.min(50, now - animationLastFrameTime) : 16;
@@ -1055,13 +1055,7 @@ function clampStagePosition(pos, scale) {
     // rule below no longer describes what is on screen. Clamping to the rotated
     // map's bounds is a stage-5 job, once panning can actually pause the mode.
     if (isChartRotated()) return pos;
-    const cw = konvaStage.width();
-    const ch = konvaStage.height();
-    const mapW = MAP_WIDTH * scale;
-    const mapH = MAP_HEIGHT * scale;
-    const x = mapW <= cw ? (cw - mapW) / 2 : Math.min(0, Math.max(cw - mapW, pos.x));
-    const y = mapH <= ch ? (ch - mapH) / 2 : Math.min(0, Math.max(ch - mapH, pos.y));
-    return {x, y};
+    return clampToMap(konvaStage, pos, scale);
 }
 
 // resize stage to container; resetView=true fits the map to the full container width
@@ -1070,7 +1064,7 @@ function fitStageToContainer(resetView) {
     if (!konvaStage) return;
     konvaStage.width(container.clientWidth);
     konvaStage.height(container.clientHeight);
-    minScale = Math.min(konvaStage.width() / MAP_WIDTH, konvaStage.height() / MAP_HEIGHT);
+    minScale = wholeMapScale(konvaStage);
     // The follow optimum is a fraction of the viewport height, so the ceiling that
     // has to accommodate it moves with the viewport too.
     updateMaxScale();
@@ -1091,7 +1085,7 @@ function fitStageToContainer(resetView) {
         return;
     }
 
-    const fitWidthScale = clampScale(konvaStage.width() / MAP_WIDTH);
+    const fitWidthScale = clampScale(konvaStage.width() / mapBounds.width);
     const scale = resetView ? fitWidthScale : clampScale(konvaStage.scaleX());
     konvaStage.scale({x: scale, y: scale});
     konvaStage.position(clampStagePosition(konvaStage.position(), scale));
@@ -1163,19 +1157,11 @@ function initKonvaStage() {
     konvaStage.add(konvaTrackLayer);
     konvaStage.add(konvaShipLayer);
 
-    loadMapImage(MAP_IMAGE_SOURCES)
-        .then((img) => {
-            konvaMapLayer.add(new Konva.Image({
-                image: img,
-                x: 0,
-                y: 0,
-                width: MAP_WIDTH,
-                height: MAP_HEIGHT,
-                listening: false
-            }));
-            konvaMapLayer.batchDraw();
-        })
-        .catch(reportMapLoadError);
+    showMap(konvaMapLayer, () => maxScale, () => {
+        // the area has grown: start again from its top edge
+        konvaStage.position({x: 0, y: konvaStage.height()});
+        fitStageToContainer(true);
+    });
 
     fitStageToContainer(true);
     bindStageZoom();

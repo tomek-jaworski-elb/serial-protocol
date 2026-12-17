@@ -3,6 +3,26 @@
 // Map coordinates: positions, hulls and tracks all live in this 2666 x 4000 space.
 const MAP_WIDTH = 2666;
 const MAP_HEIGHT = 4000;
+// The area zoom and pan keep on the screen. An ENC chart (enc-chart.js) is larger than the image.
+let mapBounds = {x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT};
+
+// The smallest zoom: the whole map fits the stage.
+function wholeMapScale(stage) {
+    return Math.min(stage.width() / mapBounds.width, stage.height() / mapBounds.height);
+}
+
+// The nearest stage position that keeps the map covering the viewport; centred when the map is smaller.
+function clampToMap(stage, pos, scale) {
+    const along = (viewport, start, length, wanted) => {
+        const free = viewport - length * scale;
+        const edge = free >= 0 ? free / 2 : Math.min(0, Math.max(free, wanted + start * scale));
+        return edge - start * scale;
+    };
+    return {
+        x: along(stage.width(), mapBounds.x, mapBounds.width, pos.x),
+        y: along(stage.height(), mapBounds.y, mapBounds.height, pos.y)
+    };
+}
 // MAP_IMAGE_URL (set by the page) is the external map from chart.map.file; no fallback to the bundled one then.
 // Bundled: modern formats first, JPG as last-resort fallback
 const MAP_IMAGE_SOURCES = MAP_IMAGE_URL ? [MAP_IMAGE_URL] : [

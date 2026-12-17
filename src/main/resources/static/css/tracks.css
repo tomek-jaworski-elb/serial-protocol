@@ -12,6 +12,11 @@
     background: #ffffff; /* the map is narrower than A4; no page gradient beside it */
 }
 
+/* no "Ships" button to keep clear of here */
+.tracks-wrapper .map-notices {
+    top: 0.5rem;
+}
+
 /* Side layout: a fixed A4 portrait, sized by the viewport height like the chart pane. */
 @media (min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine) {
     .tracks-wrapper .canvas-container {

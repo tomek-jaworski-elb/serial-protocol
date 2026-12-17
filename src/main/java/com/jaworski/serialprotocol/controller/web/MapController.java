@@ -10,6 +10,7 @@ import com.jaworski.serialprotocol.resources.Resources;
 import com.jaworski.serialprotocol.service.WebSocketPublisher;
 import com.jaworski.serialprotocol.service.db.InstructorService;
 import com.jaworski.serialprotocol.service.db.StudentService;
+import com.jaworski.serialprotocol.service.enc.EncChart;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -36,6 +37,7 @@ public class MapController {
     private final Resources resources;
     private final ShipHullProperties shipHulls;
     private final ChartMapProperties chartMap;
+    private final EncChart encChart;
 
     @GetMapping(path = {"/", "/index.html", "/index", "/index.htm"})
     public String index(Model model) {
@@ -75,6 +77,8 @@ public class MapController {
         model.addAttribute("shipModels", Models.values());
         model.addAttribute("shipHullsJson", shipHulls.browserJson());
         model.addAttribute("mapImageUrl", chartMap.imageUrl());
+        model.addAttribute("encChart", encChart.json().isPresent());
+        model.addAttribute("encChartFailed", encChart.failure().isPresent());
         return "chart";
     }
 

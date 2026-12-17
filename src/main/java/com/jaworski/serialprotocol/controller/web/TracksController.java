@@ -6,6 +6,7 @@ import com.jaworski.serialprotocol.configuration.TracksProperties;
 import com.jaworski.serialprotocol.dto.Models;
 import com.jaworski.serialprotocol.dto.tracks.TrackPdfRequest;
 import com.jaworski.serialprotocol.dto.tracks.TrackQueryResult;
+import com.jaworski.serialprotocol.service.enc.EncChart;
 import com.jaworski.serialprotocol.service.pdf.TrackPdfService;
 import com.jaworski.serialprotocol.service.WebSocketPublisher;
 import com.jaworski.serialprotocol.service.tracks.InvalidTrackQueryException;
@@ -53,6 +54,7 @@ public class TracksController {
     private final TracksProperties properties;
     private final ShipHullProperties shipHulls;
     private final ChartMapProperties chartMap;
+    private final EncChart encChart;
     private final WebSocketPublisher webSocketPublisher;
     private final JsonMapper jsonMapper;
 
@@ -63,6 +65,8 @@ public class TracksController {
         model.addAttribute("ships", Models.values());
         model.addAttribute("shipHullsJson", shipHulls.browserJson());
         model.addAttribute("mapImageUrl", chartMap.imageUrl());
+        model.addAttribute("encChart", encChart.json().isPresent());
+        model.addAttribute("encChartFailed", encChart.failure().isPresent());
         model.addAttribute("displayZone", properties.displayZone().getId());
         model.addAttribute("gapSeconds", properties.gapSeconds());
         model.addAttribute("pdfBoxWidthMm", TrackPdfService.IMAGE_BOX_WIDTH_MM);

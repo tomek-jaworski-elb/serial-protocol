@@ -114,15 +114,6 @@ function clampScale(scale) {
     return Math.max(minScale, Math.min(MAX_SCALE, scale));
 }
 
-// keep the map covering the viewport; centre it when smaller than the viewport
-function clampStagePosition(pos, scale) {
-    const mapW = MAP_WIDTH * scale;
-    const mapH = MAP_HEIGHT * scale;
-    const x = mapW <= konvaStage.width() ? (konvaStage.width() - mapW) / 2 : Math.min(0, Math.max(konvaStage.width() - mapW, pos.x));
-    const y = mapH <= konvaStage.height() ? (konvaStage.height() - mapH) / 2 : Math.min(0, Math.max(konvaStage.height() - mapH, pos.y));
-    return {x, y};
-}
-
 // scale bar in full-scale nautical miles (as the chart's own bar): a round length (1/2/5 x 10^n Nm) at most SCALE_BAR_MAX_PX wide
 function updateScaleBar() {
     const nmPerPixel = MODEL_SCALE / (mapa_x * konvaStage.scaleX() * NM_METRES);
@@ -135,7 +126,7 @@ function updateScaleBar() {
 
 function setView(scale, pos) {
     konvaStage.scale({x: scale, y: scale});
-    konvaStage.position(clampStagePosition(pos, scale));
+    konvaStage.position(clampToMap(konvaStage, pos, scale));
     updateScaleBar();
 }
 
@@ -146,7 +137,7 @@ function fitStageToContainer(resetView) {
     if (!w || !h) return; // hidden or collapsed: keep the last good size
     konvaStage.width(w);
     konvaStage.height(h);
-    minScale = Math.min(konvaStage.width() / MAP_WIDTH, konvaStage.height() / MAP_HEIGHT);
+    minScale = wholeMapScale(konvaStage);
     setView(resetView ? minScale : clampScale(konvaStage.scaleX()), konvaStage.position());
 }
 
@@ -659,6 +650,7 @@ function renderPrintArea(area) {
     printLayer.visible(false);
     konvaStage.scale({x: 1, y: 1});
     konvaStage.position({x: 0, y: 0});
+    encPaperDpi = PRINT_DPI;
     try {
         const canvas = drawWithSizes(mapUnits, () => konvaStage.toCanvas({...area, pixelRatio: mmPerUnit * PRINT_DPI / 25.4}));
         // JPEG has no transparency: where the area reaches past the map it would turn black
@@ -669,6 +661,7 @@ function renderPrintArea(area) {
         context.fillRect(0, 0, canvas.width, canvas.height);
         return canvas;
     } finally {
+        encPaperDpi = null;
         konvaStage.scale(scale);
         konvaStage.position(position);
         printLayer.visible(true);
@@ -824,7 +817,7 @@ function initStage() {
     // small mouse jitter on a click must not start a pan
     Konva.dragDistance = 3;
     konvaStage = new Konva.Stage({container: 'konvaContainer', width: container.clientWidth, height: container.clientHeight, draggable: true});
-    konvaStage.dragBoundFunc((pos) => clampStagePosition(pos, konvaStage.scaleX()));
+    konvaStage.dragBoundFunc((pos) => clampToMap(konvaStage, pos, konvaStage.scaleX()));
 
     // layers, bottom to top; all but the map and print layers are filled by tracks-draw.js
     const mapLayer = new Konva.Layer({listening: false});
@@ -843,12 +836,7 @@ function initStage() {
     });
     printLayer.add(frameTransformer);
 
-    loadMapImage(MAP_IMAGE_SOURCES)
-        .then((img) => {
-            mapLayer.add(new Konva.Image({image: img, x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT}));
-            mapLayer.batchDraw();
-        })
-        .catch(reportMapLoadError);
+    showMap(mapLayer, () => MAX_SCALE, () => fitStageToContainer(true));
 
     fitStageToContainer(true);
     bindMapControls();

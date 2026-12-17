@@ -51,3 +51,8 @@ build/
 /sync-backups/
 *.sync
 *.bak
+
+### ENC charts: not ours to publish ###
+/docs/ENC_*.zip
+*.000
+/config/

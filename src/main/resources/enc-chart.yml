@@ -1,0 +1,19 @@
+# When the details of an ENC chart (chart.enc.file) appear while zooming in on /chart and /tracks.
+#
+# Every detail of the chart carries its own scale limit. The value here divides that limit:
+# smaller = the detail appears earlier (from farther away), larger = later, 1 = exactly as the chart says.
+# Allowed: a number above 0 and up to 10, written with a dot (0.5, not 0,5).
+#
+# Override without a rebuild: put a file enc-chart.yml in the config folder inside the working directory,
+# i.e. ./config/enc-chart.yml (Docker: /app/config/enc-chart.yml), with only the lines that change. Restart afterwards.
+# A mistake never stops the application: the value below is used instead and the log names the line.
+detail: 0.5
+
+# Optional, per group; a group that is not listed uses detail.
+#   marks      buoys, beacons and underwater obstructions
+#   lights     lights
+#   lines      leading lines, recommended tracks, fairways, canals, turning and anchorage areas
+#   soundings  depth numbers
+#   names      names of objects and places
+#groups:
+#  soundings: 0.8

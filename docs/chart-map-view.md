@@ -10,7 +10,8 @@ Files involved:
 | `src/main/resources/templates/chart.html` | View template, Konva container, zoom control buttons |
 | `src/main/resources/static/js/chart-script.js` | Konva stage, layers, WebSocket handling, zoom/pan, calls `bindStagePinch()` |
 | `src/main/resources/static/js/common/stage-pinch.js` | `bindStagePinch()`, two-finger pinch (shared with `/tracks`) |
-| `src/main/resources/static/js/common/map-image.js` | `MAP_WIDTH` / `MAP_HEIGHT`, `loadMapImage()` (shared with `/tracks`) |
+| `src/main/resources/static/js/common/map-image.js` | `MAP_WIDTH` / `MAP_HEIGHT`, `loadMapImage()`, `mapBounds` and the zoom/pan limits (shared with `/tracks`) |
+| `src/main/resources/static/js/common/enc-chart.js` | `showMap()`: the ENC chart, or the map image when there is none (shared with `/tracks`) |
 | `src/main/resources/static/css/chart.css` | Container sizing, zoom controls overlay |
 | `src/main/resources/static/img/MapaSilm_2666x4000.{avif,webp,jpg}` | Lake chart raster in three formats |
 
@@ -20,7 +21,7 @@ The whole view is a single Konva stage sized to the viewport
 (`.canvas-container`, 100% × 85vh), with the map image drawn as the bottom
 layer. Layer order (bottom to top):
 
-1. `konvaMapLayer` — `Konva.Image` with the lake chart, `listening: false`
+1. `konvaMapLayer` — `Konva.Image` with the lake chart, or the ENC chart as one `Konva.Shape`, `listening: false`
 2. `konvaTrackLayer` — ship track polylines, `listening: false`
 3. `konvaShipLayer` — ship silhouette polygons (clickable)
 4. `tooltipLayer` — ship info tooltip
@@ -81,6 +82,42 @@ The bundled map can be replaced without a rebuild by an external file.
   goes to the browser console. There is no fallback to the bundled map.
 - The external file is served as is, so it is typically much larger than the bundled avif (~109 KB).
 
+## ENC chart
+
+An electronic navigational chart (S-57 base cell, `.000`) can be drawn instead of the map image on `/chart`, `/tracks`
+and in the `/tracks` PDF. Decisions and measurements: [`enc-map-plan.md`](enc-map-plan.md).
+
+- Property `chart.enc.file`; env `CHART_ENC_FILE`; command line `--chart.enc.file=D:\maps\chart.000`. Unset or blank means no
+  chart: the map image, as before. Docker: [`deploy/README.md`](../deploy/README.md) § Troubleshooting.
+- **The chart file is not in this public repository** and must not be added: it is not ours to publish. `.gitignore` covers
+  `*.000`, `docs/ENC_*.zip` and `config/`. Automated tests build a small synthetic chart (`S57TestFile`); the tests against
+  the real one run only with `-Denc.file=<path>`.
+- The file is read once, at start-up (10 MB at most), and kept in memory; replacing it needs a restart. `GET /enc-chart`
+  serves it as JSON to everyone who may open `/chart`.
+- **A bad file never stops the start-up**, unlike `chart.map.file`. The map image (bundled or external) is shown with the red
+  notice `#encChartError`; the reason is only in the log (`ENC chart ... is not used`). The notice also appears when the page
+  cannot load `/enc-chart`. A chart that does not cover the lake counts as bad.
+- A chart without depth areas works too: the water then has one colour.
+- Colours and symbols are simplified, not S-52. Not for navigation of real ships.
+
+### Position
+
+`EncChart.toLake()` converts WGS84 to the lake metres the ships report, so both go through the same calibration
+(`getScaledPoints()`). The constants belong to the lake's coordinate system, not to a chart edition: a new edition needs no
+change. The chart's area is larger than 2666 × 4000; `mapBounds` grows to it and limits zoom and pan.
+
+### Which details are visible
+
+Each object carries its own scale limit (`SCAMIN`) and is drawn while `map scale denominator <= SCAMIN / coefficient`.
+On screen the denominator is `1570 / stage scale`. The coefficients are in `enc-chart.yml` (`detail`, default 0.5, and
+optionally per group: `marks`, `lights`, `lines`, `soundings`, `names`), overridden by `config/enc-chart.yml` in the working
+directory. A wrong value falls back to the built-in one with an ERROR in the log; broken YAML drops the whole file. At the maximum zoom everything is drawn.
+
+Text that would overlap other text is skipped, names before soundings; symbols are never skipped.
+
+In print the scale follows from the printed area, not from the screen zoom, and the `marks` group is always printed. On a
+whole-lake page the marks in the port therefore stand close together and partly overlap.
+
 ## Follow mode
 
 Selecting a ship in the list switches the chart into a following view: the camera holds that ship,
@@ -126,6 +163,7 @@ Rules enforced by `clampScale()` and `clampStagePosition()`:
   follow optimum (`updateMaxScale()`), which puts it between roughly 6× and 19× depending
   on the viewport. Leaving follow mode keeps your zoom, so the ordinary north-up view can
   reach that range too;
+- the limits use `mapBounds` (`wholeMapScale()`, `clampToMap()` in `map-image.js`): the image's 2666 × 4000, or the larger ENC area;
 - the map always covers the viewport when zoomed in, and is centered when
   zoomed out — **except while the chart is rotated**, where `clampStagePosition()` steps
   aside entirely (its arithmetic assumes an axis-aligned chart) and the follow mode's
