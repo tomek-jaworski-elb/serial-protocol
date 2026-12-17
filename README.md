@@ -87,22 +87,23 @@ Katalog `simulator/` zawiera osobną aplikację `ship-sim`, która karmi serwer 
 ### Wyjście NMEA/AIS dla programów z mapą (OpenCPN, qtVlm, PPU)
 Aplikacja wysyła statki jako standardowy sygnał NMEA 0183 i AIS po TCP. Na porcie statku jest on statkiem własnym, a pozostałe są celami AIS:
 
-| Port | Statek własny |
-|---|---|
-| 10111 | Warta |
-| 10112 | Blue Lady |
-| 10113 | Dorchester Lady |
-| 10114 | Cherry Lady |
-| 10115 | Kołobrzeg |
-| 10116 | Lady Marie |
+| Port domyślny | Statek własny | Zmienna |
+|---|---|---|
+| 10111 | Warta | `NMEA_OUTPUT_PORT_WARTA` |
+| 10112 | Blue Lady | `NMEA_OUTPUT_PORT_BLUE_LADY` |
+| 10113 | Dorchester Lady | `NMEA_OUTPUT_PORT_DORCHESTER_LADY` |
+| 10114 | Cherry Lady | `NMEA_OUTPUT_PORT_CHERRY_LADY` |
+| 10115 | Kołobrzeg | `NMEA_OUTPUT_PORT_KOLOBRZEG` |
+| 10116 | Lady Marie | `NMEA_OUTPUT_PORT_LADY_MARIE` |
 
 - **Podłączenie:** w programie dodaj połączenie sieciowe TCP (klient), podaj adres serwera i port, tylko odbiór. W OpenCPN: *Opcje → Połączenia*.
 - **Mapa w OpenCPN:** użyj pliku ENC pod oryginalną nazwą (`XX6ILAWA.000`), nie kopii `chart.000`.
 - **Prędkość** jest rzeczywistą prędkością modelu, czyli 4,9 raza mniejszą niż na `/chart`. `NMEA_OUTPUT_FULL_SCALE_SPEED=true` wysyła węzły pełnej skali.
 - **Brak statku na mapie:** statek, który nie nadaje, nie wysyła nic, także zaraz po połączeniu. Nazwy i wymiary pojawiają się do 30 s po połączeniu.
-- **Brak połączenia:** jeśli w `logs/nmea.log` nie ma wpisu `connected`, sprawdź adres, port i firewall (TCP 10111–10116). Jeden port przyjmuje najwyżej 16 programów.
+- **Brak połączenia:** jeśli w `logs/nmea.log` nie ma wpisu `connected`, sprawdź adres, port i firewall (domyślnie TCP 10111–10116). Jeden port przyjmuje najwyżej 16 programów.
 - **Kto jest podłączony:** `logs/nmea.log` (te same wpisy są na konsoli): adres, nazwa urządzenia, statek, czas połączenia, ilość danych i powód rozłączenia.
-- **Wyłączenie:** `NMEA_OUTPUT_ENABLED=false`. Obie zmienne `NMEA_OUTPUT_*` ustaw w pliku `.env` obok `docker-compose.yml`, a przy uruchomieniu bez Dockera jako zmienne środowiskowe. Porty nie mają logowania, więc używaj ich tylko w zamkniętej sieci i nie przekazuj sygnału do publicznych serwisów AIS.
+- **Zmiana portu:** ustaw zmienną statku, np. `NMEA_OUTPUT_PORT_WARTA=10211` (1024–65535, każdy statek inny). Błędny albo powtórzony port zatrzymuje start aplikacji, a log podaje, których statków dotyczy. W Dockerze port powyżej 65535 albo tekst odrzuca już `docker compose` (`invalid containerPort`). Po zmianie sprawdź w logu linie `NMEA output for ... started on`: nic nie wykryje literówki w nazwie zmiennej (zostaje port domyślny) ani zamiany portów dwóch statków. Na koniec popraw port w programie z mapą.
+- **Wyłączenie:** `NMEA_OUTPUT_ENABLED=false`. Zmienne `NMEA_OUTPUT_*` ustaw w pliku `.env` obok `docker-compose.yml`, a przy uruchomieniu bez Dockera jako zmienne środowiskowe. Porty nie mają logowania, więc używaj ich tylko w zamkniętej sieci i nie przekazuj sygnału do publicznych serwisów AIS.
 
 Szczegóły: [`docs/nmea-output-plan.md`](docs/nmea-output-plan.md), [`docs/nmea-output-research.md`](docs/nmea-output-research.md).
 

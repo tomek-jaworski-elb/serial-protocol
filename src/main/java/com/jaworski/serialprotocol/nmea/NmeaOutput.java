@@ -27,8 +27,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * Sends the ships to chart programs (OpenCPN, qtVlm, SEAiq Pilot) as NMEA 0183 and AIS over TCP. Every ship has a port,
- * {@code nmea.output.base-port} plus its id: there it is the own ship and the other five are AIS targets.
+ * Sends the ships to chart programs (OpenCPN, qtVlm, SEAiq Pilot) as NMEA 0183 and AIS over TCP. Every ship has a port
+ * ({@code nmea.output.ports}): there it is the own ship and the other five are AIS targets.
  *
  * <p>The ports only send and have no login. A program that does not keep up is disconnected, so it can never hold up
  * the ingest. The last position of a silent ship is not repeated: the program then shows the loss itself.</p>
@@ -69,7 +69,7 @@ public class NmeaOutput implements SmartLifecycle {
     public void start() {
         running = true;
         for (Models ship : Models.values()) {
-            int port = props.basePort() + ship.getId();
+            int port = props.ports().get(ship.getId());
             clients.put(ship, ConcurrentHashMap.newKeySet());
             try {
                 ServerSocket server = new ServerSocket();

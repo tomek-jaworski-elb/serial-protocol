@@ -34,7 +34,7 @@ NMEA 0183 / AIS source in WGS84 that a chart program connects to by address and 
 | # | Question | Decision |
 |---|---|---|
 | D1 | Speed | A setting. Default: the model's real speed. Switch: full-scale knots as on `/chart` |
-| D2 | Own ship | One TCP port per ship, 10111 (Warta) to 10116 (Lady Marie) |
+| D2 | Own ship | One TCP port per ship, by default 10111 (Warta) to 10116 (Lady Marie); since 2026-12-17 each can be changed with its own variable, `NMEA_OUTPUT_PORT_WARTA` and so on |
 | D3 | Heading | As `/chart`: reported heading + 9 - 11.85 |
 | D4 | Enabled? | **On by default**, `NMEA_OUTPUT_ENABLED=true`; `false` turns it off |
 | D5 | Hull sizes | `length` and `width` in `ship-hulls.yml` are the real sizes of the models in metres |
@@ -68,9 +68,9 @@ ships ──RS-232/UDP──> application ──WebSocket──> /chart (unchang
 
 | Touchpoint | Before | After | Notes |
 |---|---|---|---|
-| Chart program | - | New network connection: TCP, server address, port 1011**n** | n = ship id |
+| Chart program | - | New network connection: TCP, server address, the port of the own ship | 10111-10116 by default |
 | Web pages | - | No change | |
-| `.env` on the server | - | `NMEA_OUTPUT_ENABLED`, `NMEA_OUTPUT_FULL_SCALE_SPEED` | Both optional |
+| `.env` on the server | - | `NMEA_OUTPUT_ENABLED`, `NMEA_OUTPUT_FULL_SCALE_SPEED`, `NMEA_OUTPUT_PORT_<SHIP>` | All optional |
 | `logs/nmea.log` | - | New file | See "What is logged about a device" |
 | Speed shown | Full-scale knots on `/chart` | Model knots in the PPU (11 kn becomes 2.2 kn) | D1; tell the crew |
 
@@ -254,7 +254,6 @@ Not applicable: nothing is stored.
 - A heading correction or an antenna position per ship.
 - A login, an address filter, or a web page with the connected programs; the log is the only place (D8).
 - A log of UDP senders on port 2222: that is the input of frames, and `log.log` already names the sender of every one.
-- An environment variable for the base port: Docker maps ports, a local run edits the property.
 
 ---
 
@@ -311,11 +310,11 @@ Work on a branch from `master`, for example `nmea-output`. Commit only when the 
 
 ### Task 6: settings and Docker
 - **ACTION**: Change `application.properties` and `docker-compose.yml`.
-- **IMPLEMENT**: `nmea.output.*`, the two variables and the ports 10111-10116.
+- **IMPLEMENT**: `nmea.output.*`, its variables and the ports 10111-10116.
 - **MIRROR**: `udp.server.*` at `application.properties:134-136`; `${NAME:-default}` at `docker-compose.yml:27-29`.
 - **IMPORTS**: none.
 - **GOTCHA**: `src/test/resources/application.properties` replaces the main file in tests and stays unchanged, so the output is off there (`@DefaultValue("false")`). `docker-compose.ci.yml` needs nothing: the ports open inside the container and are not published. Keep the YAML indentation of 12 spaces.
-- **VALIDATE**: `docker compose config` (in WSL) shows six published ports and both variables.
+- **VALIDATE**: `docker compose config` (in WSL) shows six published ports and the `NMEA_OUTPUT_*` variables.
 
 ### Task 7: documentation
 - **ACTION**: Change the documentation files listed above.
@@ -389,22 +388,22 @@ No page changes. Open `/chart` once and see that the ships still move.
 
 ### Manual Validation
 
-- [ ] **M1** Make a copy of the recording that the simulator can read. The log of May 2024 uses an older wording (PowerShell; change the target folder as you like):
+- [x] **M1** Make a copy of the recording that the simulator can read. The log of May 2024 uses an older wording (PowerShell; change the target folder as you like):
   ```powershell
   (Get-Content 'docs\docs\LGX95Z~8\log.log' | Select-String '27-05-2024 09:4[23]:').Line `
       -replace 'Received the following delimited message', 'Received delimited message' | Set-Content $env:TEMP\warta-run.log
   ```
-- [ ] **M2** Start the application (`.\mvnw.cmd spring-boot:run`, it needs the local MariaDB). The log shows six lines `NMEA output for ... started on :1011n`.
-- [ ] **M3** Feed it, in a second window: `.\run-sim.bat replay --from $env:TEMP\warta-run.log --original-timing --loop`
-- [ ] **M4** `logs\nmea.log` exists and has the same six lines. `/chart` still moves.
-- [ ] **M5** OpenCPN, chart: unpack the ENC archive and add its folder with the **original file name** (`XX6ILAWA.000`). Do not use our copy `chart.000`: OpenCPN reads the purpose of a chart from the file name.
-- [ ] **M6** OpenCPN, connection: Options → Connections → Network, TCP, `localhost`, port 10111, input only.
-- [ ] **M7** Warta lies where `/chart` shows her, sails at about 2.2 kn during her run and the hull points along the track. Ignore the jump at every loop of the recording.
-- [ ] **M8** Blue Lady and Dorchester Lady are AIS targets with names within 30 s. The recording has only these three ships.
-- [ ] **M9** Stop the simulator: OpenCPN drops the own ship after about 10 s. AIS targets stay for minutes; that is its default.
+- [x] **M2** Start the application (`.\mvnw.cmd spring-boot:run`, it needs the local MariaDB). The log shows six lines `NMEA output for ... started on :1011n`.
+- [x] **M3** Feed it, in a second window: `.\run-sim.bat replay --from $env:TEMP\warta-run.log --original-timing --loop`
+- [x] **M4** `logs\nmea.log` exists and has the same six lines. `/chart` still moves.
+- [x] **M5** OpenCPN, chart: unpack the ENC archive and add its folder with the **original file name** (`XX6ILAWA.000`). Do not use our copy `chart.000`: OpenCPN reads the purpose of a chart from the file name.
+- [x] **M6** OpenCPN, connection: Options → Connections → Network, TCP, `localhost`, port 10111, input only.
+- [x] **M7** Warta lies where `/chart` shows her, sails at about 2.2 kn during her run and the hull points along the track. Ignore the jump at every loop of the recording.
+- [x] **M8** Blue Lady and Dorchester Lady are AIS targets with names within 30 s. The recording has only these three ships.
+- [x] **M9** Stop the simulator: OpenCPN drops the own ship after about 10 s. AIS targets stay for minutes; that is its default.
 - [ ] **M10** qtVlm: a TCP client connection to the same address and port, then M7-M9 again. Its raw-data window marks rejected sentences.
 - [ ] **M11** SEAiq Pilot, when a device is available: Host, port 10111, TCP. First as it is; if the own ship is missing, report it (the next experiments are in the research, section 10, test plan point 6).
-- [ ] **M12** D8: switch the connection off in the program. `logs\nmea.log` and the console show one "connected" and one "disconnected ... closed by the program" line with the address and the counters.
+- [x] **M12** D8: switch the connection off in the program. `logs\nmea.log` and the console show one "connected" and one "disconnected ... closed by the program" line with the address and the counters.
 - [ ] **M13** Start once with `$env:NMEA_OUTPUT_ENABLED='false'`: no `NMEA output for` line, and `Test-NetConnection localhost -Port 10111` fails.
 - [ ] **M14** On the station with the real ships: all six ports, the same places as on `/chart`, a connection from another computer. `nmea.log` shows the address of that computer; if every device has the same address, Docker hides it on that machine.
 
@@ -476,7 +475,20 @@ On a copy of commit `7aad135` with the first version of the code (2026-12-17):
 - After the code review (2026-12-17): positions far from the lake are dropped, a lasting accept error no longer floods the log, and five
   tests were added (course, turn, the 30 s rule, 16 programs, the setting, a restart). Full suite on Windows: 1353 tests, 0 failures, 5 skipped.
 
-Not checked: any chart program, a connection from another computer, a deploy to the server, a taken port on the server (R2 is read from `deploy-remote.sh`).
+- OpenCPN 5.14.2 on Windows with the ENC chart, by the owner (2026-12-17, M5-M9 and M12). The positions of two ships measured on
+  screenshots agree with `/chart` and the recorded track within 1 m. OpenCPN logged 2.16 kn and course 79.4 for Warta, listed both
+  targets with name and MMSI, and its bearings and ranges agree with ours within 1 degree and 0.01 NM. Without data the own ship turned
+  grey. One connection lasted 32 minutes and its end was logged.
+- One port per ship (2026-12-17), in a read-only container: Warta moved to 10211 was published and sent data, 10111 was closed; Warta on
+  the port of Blue Lady stopped the start-up and the log named the port. Full suite on Windows: 1365 tests, 0 failures, 5 skipped.
+
+Not checked: qtVlm (M10), SEAiq Pilot (M11), a connection from another computer, a deploy to the server, the real ships (M14), a taken port on the server (R2 is read from `deploy-remote.sh`).
+
+### First start of OpenCPN
+
+Its setup wizard tries five ports on every address in the ARP table of Windows. In a large network that takes hours, looks like a port
+scan, and cannot be cancelled. It also never finds our ports. The wizard starts only when `C:\ProgramData\opencpn\opencpn.ini` is missing,
+so leave the network (VPN, Wi-Fi) before the first start and add the connection by hand afterwards.
 
 ### Size of AIS units
 

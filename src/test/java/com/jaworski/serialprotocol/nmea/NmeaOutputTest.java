@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Timeout(60)
 class NmeaOutputTest {
 
-    private static final int BASE_PORT = 19110;
+    private static final Map<Integer, Integer> PORTS = Map.of(1, 19116, 2, 19115, 3, 19114, 4, 19113, 5, 19112, 6, 19111);
     private static final int WARTA = 1;
     private static final int BLUE_LADY = 2;
     private static final int CHERRY_LADY = 4;
@@ -125,7 +125,7 @@ class NmeaOutputTest {
         start(false);
         String address;
         try (Socket client = connect(WARTA)) {
-            address = "127.0.0.1:" + client.getLocalPort() + " on port 19111 (Warta)";
+            address = "127.0.0.1:" + client.getLocalPort() + " on port " + PORTS.get(WARTA) + " (Warta)";
             waitForClients(1);
             assertThat(waitForLog("connected:")).contains(address + ", 1 connected to this port");
             client.getOutputStream().write("$ECAPB,A*00\r\nforged line".getBytes(StandardCharsets.US_ASCII));
@@ -157,7 +157,7 @@ class NmeaOutputTest {
 
     @Test
     void aBusyPortCostsOnlyItsOwnShip() throws Exception {
-        try (ServerSocket busy = new ServerSocket(BASE_PORT + BLUE_LADY)) {
+        try (ServerSocket busy = new ServerSocket(PORTS.get(BLUE_LADY))) {
             start(false);
             assertThat(waitForLog("cannot use port " + busy.getLocalPort())).contains("Blue Lady");
             try (Socket before = connect(WARTA); Socket after = connect(CHERRY_LADY)) {
@@ -256,12 +256,12 @@ class NmeaOutputTest {
     }
 
     private NmeaOutput output(boolean enabled, boolean fullScaleSpeed) {
-        return new NmeaOutput(new NmeaOutputProperties(enabled, BASE_PORT, fullScaleSpeed), new ShipHullProperties(HULLS),
+        return new NmeaOutput(new NmeaOutputProperties(enabled, PORTS, fullScaleSpeed), new ShipHullProperties(HULLS),
                 ((InstantSource) () -> now).withZone(ZoneOffset.UTC));
     }
 
     private static Socket connect(int ship) throws IOException {
-        return new Socket(InetAddress.getLoopbackAddress(), BASE_PORT + ship);
+        return new Socket(InetAddress.getLoopbackAddress(), PORTS.get(ship));
     }
 
     private void waitForClients(int count) throws InterruptedException {
