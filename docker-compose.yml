@@ -27,8 +27,24 @@ services:
             - SYNC_NODE_NAME=${SYNC_NODE_NAME:-}
             - SYNC_MODE=${SYNC_MODE:-ACTIVE}
             - SYNC_BACKUP_KEEP=${SYNC_BACKUP_KEEP:-20}
+            # NMEA/AIS for chart programs, one port per ship (no login); `NMEA_OUTPUT_ENABLED=false` in .env turns it off.
+            - NMEA_OUTPUT_ENABLED=${NMEA_OUTPUT_ENABLED:-true}
+            - NMEA_OUTPUT_FULL_SCALE_SPEED=${NMEA_OUTPUT_FULL_SCALE_SPEED:-false}
+            - NMEA_OUTPUT_PORT_WARTA=${NMEA_OUTPUT_PORT_WARTA:-10111}
+            - NMEA_OUTPUT_PORT_BLUE_LADY=${NMEA_OUTPUT_PORT_BLUE_LADY:-10112}
+            - NMEA_OUTPUT_PORT_DORCHESTER_LADY=${NMEA_OUTPUT_PORT_DORCHESTER_LADY:-10113}
+            - NMEA_OUTPUT_PORT_CHERRY_LADY=${NMEA_OUTPUT_PORT_CHERRY_LADY:-10114}
+            - NMEA_OUTPUT_PORT_KOLOBRZEG=${NMEA_OUTPUT_PORT_KOLOBRZEG:-10115}
+            - NMEA_OUTPUT_PORT_LADY_MARIE=${NMEA_OUTPUT_PORT_LADY_MARIE:-10116}
         ports:
             - "8081:443"
+            # NMEA output: the same variable on both sides, so the published port is always the one the application opens.
+            - "${NMEA_OUTPUT_PORT_WARTA:-10111}:${NMEA_OUTPUT_PORT_WARTA:-10111}"
+            - "${NMEA_OUTPUT_PORT_BLUE_LADY:-10112}:${NMEA_OUTPUT_PORT_BLUE_LADY:-10112}"
+            - "${NMEA_OUTPUT_PORT_DORCHESTER_LADY:-10113}:${NMEA_OUTPUT_PORT_DORCHESTER_LADY:-10113}"
+            - "${NMEA_OUTPUT_PORT_CHERRY_LADY:-10114}:${NMEA_OUTPUT_PORT_CHERRY_LADY:-10114}"
+            - "${NMEA_OUTPUT_PORT_KOLOBRZEG:-10115}:${NMEA_OUTPUT_PORT_KOLOBRZEG:-10115}"
+            - "${NMEA_OUTPUT_PORT_LADY_MARIE:-10116}:${NMEA_OUTPUT_PORT_LADY_MARIE:-10116}"
         networks:
           backend:
         healthcheck:

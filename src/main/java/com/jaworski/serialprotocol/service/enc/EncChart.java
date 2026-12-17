@@ -47,6 +47,16 @@ public class EncChart {
     private static final double EAST_OFFSET = 64;
     private static final double NORTH_OFFSET = 506;
 
+    // WGS84 to lake metres. They belong to the lake's coordinate system, not to a chart edition: docs/enc-map-plan.md, Position.
+    private static final double LON_ORIGIN = 19.511;
+    private static final double LAT_ORIGIN = 53.607;
+    private static final double EAST_PER_LON = 64853.775;
+    private static final double EAST_PER_LAT = 22880.728;
+    private static final double EAST_ORIGIN = 174.188;
+    private static final double NORTH_PER_LON = -13607.825;
+    private static final double NORTH_PER_LAT = 109047.664;
+    private static final double NORTH_ORIGIN = -202.775;
+
     /**
      * One object of the chart.
      *
@@ -205,20 +215,28 @@ public class EncChart {
     }
 
     /**
-     * WGS84 to the lake metres the ships report (east = positionY, north = positionX), rounded to centimetres. The
-     * constants belong to the lake's coordinate system, not to a chart edition: docs/enc-map-plan.md, Position.
+     * WGS84 to the lake metres the ships report (east = positionY, north = positionX), rounded to centimetres.
      *
      * @param stride values per position; those after longitude and latitude are copied
      */
     static double[] toLake(double[] positions, int stride) {
         double[] out = positions.clone();
         for (int i = 0; i < out.length; i += stride) {
-            double lon = positions[i] - 19.511;
-            double lat = positions[i + 1] - 53.607;
-            out[i] = Math.round((64853.775 * lon + 22880.728 * lat + 174.188) * 100) / 100.0;
-            out[i + 1] = Math.round((-13607.825 * lon + 109047.664 * lat - 202.775) * 100) / 100.0;
+            double lon = positions[i] - LON_ORIGIN;
+            double lat = positions[i + 1] - LAT_ORIGIN;
+            out[i] = Math.round((EAST_PER_LON * lon + EAST_PER_LAT * lat + EAST_ORIGIN) * 100) / 100.0;
+            out[i + 1] = Math.round((NORTH_PER_LON * lon + NORTH_PER_LAT * lat + NORTH_ORIGIN) * 100) / 100.0;
         }
         return out;
+    }
+
+    /** The inverse of {@link #toLake}: lake metres to {longitude, latitude}. */
+    public static double[] toWgs84(double east, double north) {
+        double e = east - EAST_ORIGIN;
+        double n = north - NORTH_ORIGIN;
+        double determinant = EAST_PER_LON * NORTH_PER_LAT - EAST_PER_LAT * NORTH_PER_LON;
+        return new double[]{LON_ORIGIN + (NORTH_PER_LAT * e - EAST_PER_LAT * n) / determinant,
+                LAT_ORIGIN + (EAST_PER_LON * n - NORTH_PER_LON * e) / determinant};
     }
 
     /** A chart of another place would leave the ships on an empty page: it has to cover the middle half of the map image. */

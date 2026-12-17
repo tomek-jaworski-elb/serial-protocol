@@ -1,6 +1,7 @@
 package com.jaworski.serialprotocol.service.ingest;
 
 import com.jaworski.serialprotocol.dto.ModelTrackDTO;
+import com.jaworski.serialprotocol.nmea.NmeaOutput;
 import com.jaworski.serialprotocol.serial.SessionType;
 import com.jaworski.serialprotocol.service.WebSocketPublisher;
 import com.jaworski.serialprotocol.service.utils.JsonMapperService;
@@ -18,7 +19,7 @@ import java.util.Arrays;
  *
  * <p>Order matters and is deliberate: the raw bytes go out on {@code /rs} before anything is
  * decided about them, so the terminal page shows exactly what arrived, including frames that are
- * then rejected. Only a frame whose checksum verifies reaches {@code /json}. The
+ * then rejected. Only a frame whose checksum verifies reaches {@code /json} and the NMEA output. The
  * "Translated message" line that feeds the tracking file is written by
  * {@link MessageTranslator#getDTO} itself, so every origin feeds {@code /tracks} without this
  * class knowing about it.</p>
@@ -37,6 +38,7 @@ public class FrameIngestService implements FrameIngress {
     private final WebSocketPublisher webSocketPublisher;
     private final JsonMapperService jsonMapperService;
     private final MessageTranslator messageTranslator;
+    private final NmeaOutput nmeaOutput;
 
     @Override
     public void ingest(byte[] frame, String origin) {
@@ -49,6 +51,7 @@ public class FrameIngestService implements FrameIngress {
                 return;
             }
             webSocketPublisher.publishForAllClients(jsonMapperService.toJsonString(dto), SessionType.JSON);
+            nmeaOutput.publish(dto);
         } catch (IllegalArgumentException e) {
             LOG.warn("Failed to translate message from {}: {}", origin, e.getMessage());
         } catch (JacksonException e) {

@@ -4,6 +4,7 @@ import com.jaworski.serialprotocol.configuration.ChartMapProperties;
 import com.jaworski.serialprotocol.configuration.EncChartProperties;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties;
 import com.jaworski.serialprotocol.configuration.TracksProperties;
+import com.jaworski.serialprotocol.nmea.NmeaOutputProperties;
 import com.jaworski.serialprotocol.service.StartUp;
 import com.jaworski.serialprotocol.udp.server.UdpProperties;
 import org.springframework.boot.SpringApplication;
@@ -17,7 +18,7 @@ import javax.imageio.ImageIO;
 @EnableScheduling
 @SpringBootApplication
 @EnableConfigurationProperties({UdpProperties.class, TracksProperties.class, ShipHullProperties.class, ChartMapProperties.class,
-        EncChartProperties.class})
+        EncChartProperties.class, NmeaOutputProperties.class})
 public class SerialProtocolApplication {
 
     public static void main(String[] args) {
