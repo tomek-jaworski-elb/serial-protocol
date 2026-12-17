@@ -62,6 +62,7 @@ public class NmeaOutput implements SmartLifecycle {
     private final Map<Models, Instant> shipDataSent = new EnumMap<>(Models.class);
     private final Map<Models, Set<NmeaClient>> clients = new ConcurrentHashMap<>();
     private final List<ServerSocket> servers = new CopyOnWriteArrayList<>();
+    private final List<Thread> acceptors = new CopyOnWriteArrayList<>();
     private volatile boolean running = false;
 
     /** A port that cannot be opened is logged and skipped: the output is an extra and must not stop the application. */
@@ -75,7 +76,7 @@ public class NmeaOutput implements SmartLifecycle {
                 ServerSocket server = new ServerSocket();
                 servers.add(server);
                 server.bind(new InetSocketAddress(port));
-                Thread.ofVirtual().name("nmea-" + port).start(() -> acceptLoop(ship, server));
+                acceptors.add(Thread.ofVirtual().name("nmea-" + port).start(() -> acceptLoop(ship, server)));
                 LOG.info("NMEA output for {} started on :{}", ship.getName(), port);
             } catch (IOException e) {
                 LOG.error("NMEA output for {} cannot use port {}: {}", ship.getName(), port, e.getMessage());
@@ -174,8 +175,21 @@ public class NmeaOutput implements SmartLifecycle {
             }
         }
         servers.clear();
+        waitForAcceptors();
         clients.values().forEach(connected -> connected.forEach(client -> client.end("the application stops")));
         LOG.info("NMEA output stopped");
+    }
+
+    /** The system frees a port only when accept() has returned; a start right after the stop would find it taken. */
+    private void waitForAcceptors() {
+        try {
+            for (Thread acceptor : acceptors) {
+                acceptor.join(ACCEPT_RETRY.multipliedBy(2));
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        acceptors.clear();
     }
 
     @Override
