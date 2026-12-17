@@ -594,7 +594,7 @@ function advanceFollowAngle(dt) {
 // actually in motion and stops rescheduling the moment both the hulls and the chart
 // angle have arrived — a fleet lying still costs nothing. That matters more here than
 // usual: while following, each frame redraws the map layer, which at 6-12x zoom is a
-// heavily magnified raster.
+// heavily magnified raster, or a copy of the ENC picture with its labels drawn again.
 function animationTick(now) {
     animationRafId = null;
     const dt = animationLastFrameTime ? Math.min(50, now - animationLastFrameTime) : 16;
@@ -1055,13 +1055,7 @@ function clampStagePosition(pos, scale) {
     // rule below no longer describes what is on screen. Clamping to the rotated
     // map's bounds is a stage-5 job, once panning can actually pause the mode.
     if (isChartRotated()) return pos;
-    const cw = konvaStage.width();
-    const ch = konvaStage.height();
-    const mapW = MAP_WIDTH * scale;
-    const mapH = MAP_HEIGHT * scale;
-    const x = mapW <= cw ? (cw - mapW) / 2 : Math.min(0, Math.max(cw - mapW, pos.x));
-    const y = mapH <= ch ? (ch - mapH) / 2 : Math.min(0, Math.max(ch - mapH, pos.y));
-    return {x, y};
+    return clampToMap(konvaStage, pos, scale);
 }
 
 // resize stage to container; resetView=true fits the map to the full container width
@@ -1070,7 +1064,7 @@ function fitStageToContainer(resetView) {
     if (!konvaStage) return;
     konvaStage.width(container.clientWidth);
     konvaStage.height(container.clientHeight);
-    minScale = Math.min(konvaStage.width() / MAP_WIDTH, konvaStage.height() / MAP_HEIGHT);
+    minScale = wholeMapScale(konvaStage);
     // The follow optimum is a fraction of the viewport height, so the ceiling that
     // has to accommodate it moves with the viewport too.
     updateMaxScale();
@@ -1091,7 +1085,7 @@ function fitStageToContainer(resetView) {
         return;
     }
 
-    const fitWidthScale = clampScale(konvaStage.width() / MAP_WIDTH);
+    const fitWidthScale = clampScale(konvaStage.width() / mapBounds.width);
     const scale = resetView ? fitWidthScale : clampScale(konvaStage.scaleX());
     konvaStage.scale({x: scale, y: scale});
     konvaStage.position(clampStagePosition(konvaStage.position(), scale));
@@ -1163,19 +1157,11 @@ function initKonvaStage() {
     konvaStage.add(konvaTrackLayer);
     konvaStage.add(konvaShipLayer);
 
-    loadMapImage(MAP_IMAGE_SOURCES)
-        .then((img) => {
-            konvaMapLayer.add(new Konva.Image({
-                image: img,
-                x: 0,
-                y: 0,
-                width: MAP_WIDTH,
-                height: MAP_HEIGHT,
-                listening: false
-            }));
-            konvaMapLayer.batchDraw();
-        })
-        .catch(reportMapLoadError);
+    showMap(konvaMapLayer, () => maxScale, () => {
+        // the area has grown: start again from its top edge
+        konvaStage.position({x: 0, y: konvaStage.height()});
+        fitStageToContainer(true);
+    });
 
     fitStageToContainer(true);
     bindStageZoom();
@@ -1822,7 +1808,8 @@ function ledBlink(elementId) {
 // TEST funkcja runShipTest - teraz korzysta z updateModelDisplay (Konva się zaktualizuje)
 // ------------------------------------------------------------------
 const ENABLE_TEST_RUNS = ENABLE_TEST_RUNS_VAR;
-const ENABLE_TRIANGLE_RUNS = ENABLE_TEST_RUNS_VAR;
+// /chart?points shows the reference points on the map; the test run shows them too.
+const SHOW_REFERENCE_POINTS = ENABLE_TEST_RUNS_VAR || new URLSearchParams(window.location.search).has('points');
 
 function runShipTest(id, angleQ, center_X, center_Y, step, intervalIn) {
     const centerX = center_X;
@@ -1858,50 +1845,54 @@ if (ENABLE_TEST_RUNS) {
     runShipTest(6, -Math.PI/2, 333, 333, 70,750);
 }
 
-function drawTriangle(x, y, size = 20, color = "red", label = "") {
-    if (!konvaShipLayer) {
-        console.error("drawTriangle: konvaShipLayer nie jest zainicjowana");
-        return;
-    }
+// The points the telemetry was calibrated with in 2024, on the map image: [label, north, east] in lake metres.
+const REFERENCE_POINTS = [
+    ['[0;0]', 0, 0],
+    ['SBM', -97.25, 77.07],
+    ['FPSO', -191.8, 378.3],
+    ['nabieznik', -84, -25],
+    ['port nabieznik', 69, 82.8],
+    ['pomost Lesniczowka', 130, 2],
+    ['Slip kolej END', 188, 79],
+    ['boja kompielisko', 362, 570],
+    ['zatoka', -610, 820],
+    ['Wiata END jeziora', -1149, 926]
+];
 
-    const height = size * Math.sqrt(3) / 2;
-
-    // Trójkąt
-    const triangle = new Konva.Line({
-        points: [
-            x, y - height / 2,            // góra
-            x - size / 2, y + height / 2, // lewy dół
-            x + size / 2, y + height / 2  // prawy dół
-        ],
-        fill: color,
-        closed: true,
-        stroke: "black",
-        strokeWidth: 1
-    });
-
-    konvaShipLayer.add(triangle);
-
-    // Tekst pod trójkątem
-    if (label) {
-        const text = new Konva.Text({
-            text: label,
-            fontSize: 12,
-            fontFamily: 'Calibri',
-            fontStyle: 'bold',
-            padding: 2,
-            stroke: "black",
-            strokeWidth: 0.99,
-            fill: "gray"
-        });
-
-        // ustawienie pozycji tekstu centralnie pod trójkątem
-        text.x(x - text.width() / 2);
-        text.y(y + height / 2 + 5); // kilka pikseli poniżej trójkąta
-
-        konvaShipLayer.add(text);
-    }
-
-    konvaShipLayer.draw();
+// Upright and of constant size on the screen, so that a close view shows the exact spot (the dot).
+function drawReferencePoints() {
+    konvaShipLayer.add(new Konva.Shape({
+        listening: false,
+        sceneFunc: (context) => {
+            const g = context._context;
+            const ratio = context.canvas.getPixelRatio();
+            const m = g.getTransform();
+            g.save();
+            g.font = 'bold 13px Calibri, sans-serif';
+            g.textAlign = 'center';
+            g.lineJoin = 'round';
+            for (const [label, north, east] of REFERENCE_POINTS) {
+                const at = m.transformPoint(getScaledPoints(north, east));
+                g.setTransform(ratio, 0, 0, ratio, at.x, at.y);
+                g.beginPath();
+                g.moveTo(0, -9);
+                g.lineTo(9, 7);
+                g.lineTo(-9, 7);
+                g.closePath();
+                g.lineWidth = 2;
+                g.strokeStyle = '#c00000';
+                g.stroke();
+                g.fillStyle = '#c00000';
+                g.fillRect(-1, -1, 2, 2);
+                g.lineWidth = 3;
+                g.strokeStyle = 'white';
+                g.strokeText(label, 0, 21);
+                g.fillText(label, 0, 21);
+            }
+            g.restore();
+        }
+    }));
+    konvaShipLayer.batchDraw();
 }
 
 // Zarządzanie widocznością dokumentu (WebSocket reconnect)
@@ -2117,16 +2108,7 @@ function hideTooltip() {
                 hideTooltip();
             });
         }
-        if (ENABLE_TRIANGLE_RUNS) {
-            drawTriangle((0 + 60.0 + 4) * mapa_x, (0 + 506.0) * mapa_x, 10, "orange", "pozycja [0;0]");
-            drawTriangle((77.07 + 60 + 4) * mapa_x, (97.25 + 506) * mapa_x, 10, "yellow", "SBM"); // SBM    -97.25x77.07
-            drawTriangle((378.3 + 60 + 4) * mapa_x, (191.8 + 506) * mapa_x, 10, "green", "FPSO"); // FPSO   -191.8x378.3
-            drawTriangle((-25 + 64) * mapa_x, (84 + 506) * mapa_x, 10, "green", "nabieznik"); //  -84x25
-            drawTriangle((82.8 + 64) * mapa_x, (-69 + 506) * mapa_x, 10, "green", "port nabieznik"); // port nabieznik ->         69x82.8
-            drawTriangle((2 + 64) * mapa_x, (-130 + 506) * mapa_x, 10, "green", "pomost Lesniczowka"); // pomost Lesniczowka        130x2
-            drawTriangle((79 + 64) * mapa_x, (-188 + 506) * mapa_x, 10, "green", "Slip kolej END"); // Slip kolej END           188x79
-            drawTriangle((926 + 64) * mapa_x, (1149 + 506) * mapa_x, 10, "green", "Wiata END jeziora");
-        }
+        if (SHOW_REFERENCE_POINTS) drawReferencePoints();
     } catch (e) {
         console.error("Błąd podczas inicjalizacji Konva:", e);
     }

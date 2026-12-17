@@ -1,6 +1,7 @@
 package com.jaworski.serialprotocol;
 
 import com.jaworski.serialprotocol.configuration.ChartMapProperties;
+import com.jaworski.serialprotocol.configuration.EncChartProperties;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties;
 import com.jaworski.serialprotocol.configuration.TracksProperties;
 import com.jaworski.serialprotocol.service.StartUp;
@@ -15,7 +16,8 @@ import javax.imageio.ImageIO;
 
 @EnableScheduling
 @SpringBootApplication
-@EnableConfigurationProperties({UdpProperties.class, TracksProperties.class, ShipHullProperties.class, ChartMapProperties.class})
+@EnableConfigurationProperties({UdpProperties.class, TracksProperties.class, ShipHullProperties.class, ChartMapProperties.class,
+        EncChartProperties.class})
 public class SerialProtocolApplication {
 
     public static void main(String[] args) {

@@ -26,7 +26,7 @@ them to an A4 PDF. Design decisions and stages: [`track-replay-plan.md`](track-r
 | `service/pdf/TrackPdfService` | The posted image plus metadata to one A4 portrait page (OpenPDF). |
 | `configuration/TracksProperties` | The `tracks.*` settings. |
 | `templates/tracks.html`, `static/js/tracks-script.js`, `tracks-draw.js`, `static/css/tracks.css` | Page, Konva stage, drawing, export. |
-| `static/js/common/ship-geometry.js`, `map-image.js`, `stage-pinch.js` | Hull geometry, map loading and two-finger pinch, shared with `/chart`. |
+| `static/js/common/ship-geometry.js`, `map-image.js`, `enc-chart.js`, `stage-pinch.js` | Hull geometry, map loading, the ENC chart and two-finger pinch, shared with `/chart`. |
 
 The log format is the storage format: rewording `MessageTranslator`'s log line breaks replay.
 
@@ -81,6 +81,9 @@ track lines in the range that did not parse — non-zero means the log format ch
 - Remembered in `localStorage`: ships, period, toggles, gap, replay speed. Range, frame, zoom and position start fresh.
 - Print: ~300 dpi JPEG of the area, line about 0.3 mm, dot about 0.8 mm, label about 2 mm; header with
   range and zone, colour legend and scale bar in full-scale nautical miles (`widthNm`: the area width in Nm of the 1:24 chart). Opens in a new tab.
+- With an ENC chart (`chart.enc.file`), the size of the printed area decides which details are on the page: a whole-lake print
+  has no names, lights or depth numbers, a small frame has all of them. Buoys, beacons and obstructions are always printed.
+  See [`chart-map-view.md`](chart-map-view.md) § ENC chart.
 - Captains go in the form field `captains` (JSON `{"1":"Jan Kowalski"}`, printed ships only). The server
   normalises them (NFC, control characters removed, whitespace collapsed) and refuses over 120 characters
   or an unprinted ship. The legend reads "Ship — Captain"; an entry wider than half the row takes a row
@@ -148,7 +151,7 @@ selects, the Flatpickr calendar and the dialog are ignored. Single-character key
 - A portrait window of 992 px or more with a mouse keeps the side panel (the rule is `pointer: fine`), while `/chart`
   has no orientation rule.
 - System text scaling (large fonts) is not accounted for in the bar's fixed 44 px rows.
-- The map raster is 2666 x 4000, so the background softens on a small print frame.
+- The map raster is 2666 x 4000, so the background softens on a small print frame. An ENC chart stays sharp.
 
 ## Supported viewers
 

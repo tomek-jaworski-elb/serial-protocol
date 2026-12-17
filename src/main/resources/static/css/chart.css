@@ -56,6 +56,25 @@
  * or the observer would feed back into itself.
  */
 
+/* map error notices: clear of the zoom buttons and, on mobile, below the "Ships" button; drags pass through to the map */
+.map-notices {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    right: 4rem;
+    pointer-events: none;
+}
+
+.map-notices .alert {
+    width: fit-content;
+}
+
+@media (max-width: 991.98px) {
+    .map-notices {
+        top: 3.5rem;
+    }
+}
+
 .map-controls {
     position: absolute;
     top: 10px;

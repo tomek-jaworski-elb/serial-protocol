@@ -5,9 +5,15 @@ paths:
   - "src/main/resources/templates/**"
   - "src/main/resources/static/js/**"
   - "src/main/resources/static/css/**"
+  - "src/main/java/**/service/enc/**"
+  - "src/main/resources/enc-chart.yml"
   - "src/test/java/**/controller/**"
+  - "src/test/java/**/service/enc/**"
   - "docs/chart-map-view.md"
   - "docs/follow-mode-spec.md"
+  - "docs/enc-map-plan.md"
+  - "docs/enc-chart-update.md"
+  - "docs/enc-chart-measure.py"
 ---
 
 # Web surface, chart map and follow mode
@@ -27,9 +33,21 @@ Two MVC controller families under `controller/web`:
 ## Chart map (`/chart`)
 Full reference: [`docs/chart-map-view.md`](docs/chart-map-view.md)
 
-A single Konva stage with four layers bottom-to-top: map image → tracks → ship polygons (clickable) → tooltip. Ships live in **map coordinates** (2666 × 4000, `MAP_WIDTH`/`MAP_HEIGHT`); zoom/pan transforms the whole stage, so calibration is resolution-independent. The map raster has three identically-sized variants loaded as a fallback chain (`.avif` ~109 KB → `.webp` ~143 KB → `.jpg` ~1 MB). Konva wipes its container on stage creation, so the zoom buttons must be siblings of `#konvaContainer`, never children.
+A single Konva stage with four layers bottom-to-top: map (the image or the ENC chart) → tracks → ship polygons (clickable) → tooltip. Ships live in **map coordinates** (2666 × 4000, `MAP_WIDTH`/`MAP_HEIGHT`); zoom/pan transforms the whole stage, so calibration is resolution-independent. The map raster has three identically-sized variants loaded as a fallback chain (`.avif` ~109 KB → `.webp` ~143 KB → `.jpg` ~1 MB). Konva wipes its container on stage creation, so the zoom buttons must be siblings of `#konvaContainer`, never children.
 
 An optional external map (`chart.map.file`, `ChartMapProperties`, served by `MapImageController` at `/map-image`) replaces the whole fallback chain: the pages set `MAP_IMAGE_URL` before `map-image.js`, and there is no fallback to the bundled map if it fails to load. The file must be a JPEG or PNG of exactly 2666 × 4000, checked once at start-up (a set but bad file stops it; blank means the bundled map), and `/map-image` serves it only while its mtime and size still match that check. `ChartMapProperties.MAP_WIDTH`/`MAP_HEIGHT` must equal `MAP_WIDTH`/`MAP_HEIGHT` in `map-image.js`; `ChartMapPropertiesTest` compares them. A failed load reveals `#mapLoadError` through `reportMapLoadError()`.
+
+### ENC chart
+Full reference: [`docs/chart-map-view.md`](docs/chart-map-view.md) § ENC chart; decisions and measurements: [`docs/enc-map-plan.md`](docs/enc-map-plan.md). A new edition of the chart, or a chart that looks misplaced: follow [`docs/enc-chart-update.md`](docs/enc-chart-update.md); the constants in `toLake()` stay as they are.
+
+`chart.enc.file` defaults to `config/chart.000` (blank = the map image). `EncChart` reads the S-57 file once at start-up and `GET /enc-chart` serves it as JSON in lake metres; `common/enc-chart.js` draws it on both pages instead of the image. The pages call `showMap()` and never load a map themselves.
+
+- **A missing or bad chart file never stops the start-up** (unlike `chart.map.file`): the map image stays, both pages show `#encChartError`, and the reason goes only to the log.
+- **Zoom and pan limits come from `mapBounds`** (`wholeMapScale()`, `clampToMap()` in `map-image.js`), never from `MAP_WIDTH`/`MAP_HEIGHT`: the ENC area is larger than the image and does not start at 0,0. Positions and calibration stay in the 2666 × 4000 space.
+- **The chart is one Konva shape that reads the canvas transform**, so it needs nothing from the stage. Its geometry is an off-screen picture that is copied per frame, stretched while the zoom changes and redrawn 250 ms later; drawing it on every frame was measured as too slow for phones.
+- **`willReadFrequently` on the label pictures is a fix, not a leftover**: without it Chrome's GPU lost parts of letters.
+- **Printing sets `encPaperDpi`** around the export and must reset it in `finally`: the paper's own scale then picks the details, and the `marks` group (buoys, beacons, obstructions) is always printed.
+- A new object class needs an entry in `EncClass` (with the geometry it is drawn for, `draws()`) and its row in `ENC_SHAPES` or `ENC_SYMBOLS` of `enc-chart.js`; `EncClassTest` fails when the second is missing. Objects of another geometry are only logged.
 
 The stage size comes from a `ResizeObserver` on `.canvas-container`, never from `window` `resize`: a container change without a window `resize` left the stage stale, and iOS Safari is suspected (not yet confirmed on a device) of causing exactly that on rotation. Keep that box sized by CSS alone, or the observer feeds back into itself. Crossing the 992 px breakpoint closes the ship list sheet, and a two-finger `touchstart` resets the pinch distance (`bindStagePinch()` lives in `static/js/common/stage-pinch.js`, shared with `/tracks`).
 
@@ -46,4 +64,4 @@ Full reference: [`docs/follow-mode-spec.md`](docs/follow-mode-spec.md). Toggling
 - The two settings reach the browser as the `shipPositionSmoothingMs` and `cogMinSpeedKn` model attributes, read once at page render by `MapController` through `Resources`. They have env overrides `SHIP_POSITION_SMOOTHING_MS` and `COG_MIN_SPEED_KN`, and **changing them needs a restart**.
 
 ## Track replay page (`/tracks`)
-`templates/tracks.html`, `static/js/tracks-script.js` (page, fetch, print) and `tracks-draw.js` (drawing), `static/css/tracks.css`. An A4-portrait Konva stage on the same map as `/chart`, using the shared `common/ship-geometry.js` and `common/map-image.js`; the hull invariant applies (hull size from the chart, never the zoom). Lines, dots and time labels keep a constant on-screen size, and take print sizes (mm at ~300 dpi) while exporting. The PDF is built by `TrackPdfService` from the exported image; Print opens the named window `tracksPdf` synchronously in the click (the form targets it), never after the async export, or Safari blocks it. Details: [`docs/track-replay.md`](docs/track-replay.md).
+`templates/tracks.html`, `static/js/tracks-script.js` (page, fetch, print) and `tracks-draw.js` (drawing), `static/css/tracks.css`. An A4-portrait Konva stage on the same map as `/chart`, using the shared `common/ship-geometry.js` and `common/map-image.js`; the hull invariant applies (hull size from the chart, never the zoom). Lines, dots and time labels keep a constant on-screen size, and take print sizes (mm at ~300 dpi) while exporting; so does the ENC chart. The PDF is built by `TrackPdfService` from the exported image; Print opens the named window `tracksPdf` synchronously in the click (the form targets it), never after the async export, or Safari blocks it. Details: [`docs/track-replay.md`](docs/track-replay.md).
