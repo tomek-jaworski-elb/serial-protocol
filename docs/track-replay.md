@@ -9,8 +9,8 @@ them to an A4 PDF. Design decisions and stages: [`track-replay-plan.md`](track-r
   not in the future; only recorded days are selectable) and press **Refresh**.
 - Every point is a dot, consecutive points are joined by lines; a line breaks on a gap longer than
   the gap threshold. Hull silhouettes are drawn at a chosen period.
-- **Clear** empties the drawing, **Print** makes the PDF (page area: the print frame, or the current
-  view when there is none).
+- **Clear** empties the drawing, **Print** makes the PDF of the area inside the print frame; without a
+  frame it stays disabled.
 - A ticked ship shows a **Captain** field (max 120 characters). It is never stored: not in `localStorage`,
   not on the server, not logged. A reload clears it; Refresh, Clear and unticking keep it.
 - Nothing here writes to the logs or touches ingest.
@@ -67,6 +67,13 @@ track lines in the range that did not parse — non-zero means the log format ch
 
 ## Page behaviour
 
+- Beside the panel (400 px) the map takes all the free width; its height is 85 % of the viewport less
+  the replay bar. It opens with the whole lake, which is narrower than the pane, so the sides show only land (ENC) or
+  white (map image) until you zoom in.
+- **Print frame** (F) puts an A4-portrait frame in the middle of the current view, 80 % of its height at most; pressing it
+  again replaces the frame, so it also brings back one that was left off screen. Drag the frame to move it, its corners to
+  resize it (ratio locked); a drag outside it moves the map. Print needs both a frame and a drawing.
+  From the keyboard: zoom, F, then Print.
 - Silhouettes: period 0-60 s; 0 is one at every point. Otherwise they sit at clock-aligned instants
   on the nearest point (within min(N/2, 2 s)), plus the first and last point of each segment.
   At most 5000 per drawing: above that the minimum period is raised and a message says so.
@@ -91,8 +98,8 @@ track lines in the range that did not parse — non-zero means the log format ch
 
 ## Buttons
 
-Panel sections *Data* (Refresh primary, Clear outline-danger), *Replay* and *Print*, default-size Bootstrap
-buttons with Bootstrap Icons (MIT) from an inline SVG sprite in `tracks.html`. Disabled buttons are half-opaque with
+Panel sections *Data* (Refresh primary, Clear outline-danger) and *Print*, default-size Bootstrap buttons with Bootstrap
+Icons (MIT) from an inline SVG sprite in `tracks.html`; the replay buttons sit in the bar under the map. Disabled panel buttons are slightly faded with
 a dashed outline, and a hint says what to do while nothing is drawn. `#pdfForm` sits right after the header: its
 CSRF token creates the session, which fails once the response buffer (8 KB) is committed, so nothing large may come before it.
 
@@ -111,8 +118,8 @@ selects, the Flatpickr calendar and the dialog are ignored. Single-character key
 | Home / End | Start / end of the replay |
 | < / > | Speed -0.2 / +0.2 |
 | + (or =) / - / 0 | Zoom in / out / whole map |
-| F | Print-frame mode |
-| Esc | Leave frame mode, otherwise Reset |
+| F | Place the print frame in the middle of the view |
+| Esc | Reset the replay |
 | ? | Help dialog |
 
 ## Replay
@@ -231,7 +238,7 @@ Chrome and Firefox were exercised headless during development. In Safari and in 
 
 1. Draw the last hour of all ships.
 2. Zoom with the wheel and the buttons, pan by dragging.
-3. Draw, move, resize and remove the print frame.
+3. Place, move, resize and remove the print frame; Print is disabled without one.
 4. Press Print: the PDF opens in a new tab named `tracks_<day>_<from>-<to>.pdf` (check the filename) with no
    pop-up warning.
 5. Check that the times on the page and in the PDF are Europe/Warsaw, also with the computer set to
@@ -244,8 +251,7 @@ Verified in Chromium emulation (headless Chrome 157, synthetic data: two ships, 
 
 - Tracks draw after Refresh; the only console message is the unrelated `/favicon.ico` 404.
 - No horizontal page overflow; the replay bar is inside the viewport; the panel is beside the map exactly when
-  `wideLayout` matches. At 1000x1100 with a mouse the panel shrinks (`flex: 0 1 400px`) instead of pushing the map
-  off the left edge.
+  `wideLayout` matches. The map takes the width left by the 400 px panel (573 px at 1000x1100).
 - Touch: 44 px replay buttons, 16 px fields, Print hidden; on a mouse 14 px fields, Print visible, -10 s / +10 s hidden.
 - Pinch out and back in returns to the same scale; scrubbing pauses the replay, moves the scrubber without changing
   the URL and resumes on release.
