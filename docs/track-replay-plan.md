@@ -71,8 +71,8 @@ Drawing tracks must not delay, block or lose a single frame of live ingest or it
 | Silhouette toggles | "Show silhouettes" (default on) hides the layer. "Time labels" (default off, disabled for a period below 10 s) puts `HH:mm:ss` next to each silhouette. Slider and toggles redraw at once, no refetch. |
 | Silhouette look | Outline in the ship colour, fill in the ship colour at ~25 % opacity. Size in map units from the shared hull geometry, never from the live zoom. |
 | Dots, lines, labels | Constant on-screen size (lines and dots like the track on `/chart`). Dots of one ship are one `Konva.Shape` with a custom `sceneFunc`. No hover tooltip. |
-| Map | Konva 10, container fixed to **A4 portrait** (`aspect-ratio: 210 / 297`), wheel and button zoom, drag pan, full-scale nautical-mile scale bar bottom-left updated on zoom (position calibration 2.407 px/m). No on-map legend; the checkboxes are the legend. |
-| Print frame | Toggle button "Print frame": dragging draws an A4-portrait frame, then the mode switches off. One frame, movable and resizable by handles (Konva `Transformer`, ratio locked); drawing again replaces it; "Remove frame" deletes it. |
+| Map | *(Partly superseded, see "Wide map".)* Konva 10, container fixed to **A4 portrait** (`aspect-ratio: 210 / 297`), wheel and button zoom, drag pan, full-scale nautical-mile scale bar bottom-left updated on zoom (position calibration 2.407 px/m). No on-map legend; the checkboxes are the legend. |
+| Print frame | *(Partly superseded, see "Wide map".)* Toggle button "Print frame": dragging draws an A4-portrait frame, then the mode switches off. One frame, movable and resizable by handles (Konva `Transformer`, ratio locked); drawing again replaces it; "Remove frame" deletes it. |
 | Refresh | Fetches again with the current form and redraws everything; also does the first draw. While loading: spinner on Refresh, Refresh/Clear/Print disabled, the previous drawing stays until new data arrives. Manual only, no auto-refresh. |
 | Clear | Clears the drawing only; form, frame, zoom and position stay. Print is disabled until the next draw. |
 | Empty result | All selected ships empty: drawing cleared, Print disabled, a message by cause: "No positions for the selected ships between … and …. Logs for this period exist." / "No logs for this period. Recorded history: … – …." / future range (caught in the browser). Data only in part of the range: drawn, plus "Data found HH:mm:ss – HH:mm:ss". |
@@ -83,7 +83,7 @@ Drawing tracks must not delay, block or lose a single frame of live ingest or it
 
 | Topic | Decision |
 |---|---|
-| Area | The print frame; **no frame → the current view**. |
+| Area | *(Partly superseded, see "Wide map".)* The print frame; **no frame → the current view**. |
 | Quality | Fixed ~300 dpi regardless of the screen zoom; the frame may lie partly off screen. Map raster is 2666 × 4000, so the background softens on a small frame; vector content stays sharp. |
 | Sizes on paper | Line ~0.3 mm, dot ~0.8 mm diameter, time label ~2 mm high. |
 | Pipeline | The browser renders the area with `stage.toDataURL({mimeType: 'image/jpeg', quality: 0.92, pixelRatio})` (~2–3 MB for 2480 × 3508 px; a PNG would approach the global 10 MB multipart limit, which stays as it is) and posts it with the metadata; `TrackPdfService` (OpenPDF, DejaVu fonts) builds one A4 portrait page. |
@@ -219,7 +219,7 @@ vessel, clock readout and a scrubber.
 | Topic | Decision |
 |---|---|
 | Groups | Headings like the other panel sections: *Data* [Refresh][Clear], *Replay* [Play/Pause][Stop][Reset] + speed + scrubber + clock, *Print* [Print][Print frame][Remove frame]. |
-| Hierarchy | Refresh `btn-primary` (only filled one in Data); Clear `btn-outline-danger`; Play `btn-success`; Stop, Reset, Print, Remove frame `btn-outline-secondary`; Print frame `btn-outline-primary`, filled while on (`aria-pressed`). Default size (no `btn-sm`). |
+| Hierarchy | *(Partly superseded, see "Wide map".)* Refresh `btn-primary` (only filled one in Data); Clear `btn-outline-danger`; Play `btn-success`; Stop, Reset, Print, Remove frame `btn-outline-secondary`; Print frame `btn-outline-primary`, filled while on (`aria-pressed`). Default size (no `btn-sm`). |
 | Icons | About ten Bootstrap Icons paths (MIT) as an inline SVG sprite in `tracks.html` (`<symbol>` + `<use>`, `currentColor`, `aria-hidden`), licence noted in a comment; no font, no new vendored folder. Icon + label for Refresh, Clear, Print, Print frame, Remove frame; icon only with `aria-label` and `title` for Play/Pause, Stop, Reset. Map zoom buttons keep the `/chart` look and gain `aria-label`s. |
 | Disabled | Higher contrast than Bootstrap's 0.65 opacity and a dashed outline, plus one muted hint "Pick ships and a range, then Refresh" while nothing is drawn. |
 | Replay range | The data of the last Refresh (first to last point of the drawn tracks); editing From/To without Refresh does not affect it. |
@@ -239,10 +239,20 @@ vessel, clock readout and a scrubber.
 
 | Topic | Decision |
 |---|---|
-| Replay bar | The replay controls leave the panel: a bar directly under the map, video-player style — [Play/Pause][Stop][Reset] · scrubber · clock · speed (with the duration). The map keeps its A4 ratio and shrinks by the bar's height so map + bar fit the viewport like the map alone did; the panel keeps Ships, Time range, Silhouettes, Data and Print. Nothing overlaps the map. |
-| Keyboard shortcuts | Media-player and map conventions: Space or K play/pause; S stop; J / L −10 s / +10 s; Home / End start / end; on the focused scrubber ←/→ ±1 s and PgUp/PgDn ±1 min; `<` / `>` speed −0.2 / +0.2; `+` (or `=`) / `-` zoom; `0` whole map; F print-frame mode; Esc leaves frame mode, otherwise Reset; `?` opens a "Keyboard shortcuts" dialog. Matched on `event.key` (works on the Polish layout); ignored with Ctrl/Alt/Meta (AltGr included), during IME composition, in text/number inputs, selects, the open Flatpickr calendar and the dialog; Space is left to focused buttons and checkboxes, arrows/Home/End to focused range inputs; toggles ignore key repeat. Actions click the existing buttons, so disabled states hold. Keys appear in button titles and `aria-keyshortcuts`. No Refresh/Print keys (Ctrl+P stays the browser's), no map panning by arrows. |
+| Replay bar | *(Partly superseded, see "Wide map".)* The replay controls leave the panel: a bar directly under the map, video-player style — [Play/Pause][Stop][Reset] · scrubber · clock · speed (with the duration). The map keeps its A4 ratio and shrinks by the bar's height so map + bar fit the viewport like the map alone did; the panel keeps Ships, Time range, Silhouettes, Data and Print. Nothing overlaps the map. |
+| Keyboard shortcuts | *(Partly superseded, see "Wide map".)* Media-player and map conventions: Space or K play/pause; S stop; J / L −10 s / +10 s; Home / End start / end; on the focused scrubber ←/→ ±1 s and PgUp/PgDn ±1 min; `<` / `>` speed −0.2 / +0.2; `+` (or `=`) / `-` zoom; `0` whole map; F print-frame mode; Esc leaves frame mode, otherwise Reset; `?` opens a "Keyboard shortcuts" dialog. Matched on `event.key` (works on the Polish layout); ignored with Ctrl/Alt/Meta (AltGr included), during IME composition, in text/number inputs, selects, the open Flatpickr calendar and the dialog; Space is left to focused buttons and checkboxes, arrows/Home/End to focused range inputs; toggles ignore key repeat. Actions click the existing buttons, so disabled states hold. Keys appear in button titles and `aria-keyshortcuts`. No Refresh/Print keys (Ctrl+P stays the browser's), no map panning by arrows. |
 | WCAG 2.1.4 | Single-character shortcuts can be switched off: a checkbox in the shortcuts dialog, remembered in localStorage (try/catch), default on; non-character keys (Esc, arrows, Home/End, PgUp/PgDn) stay active. Every action keeps an on-screen button. |
 | Static resources | Spring resource chain with content versioning (`spring.web.resources.chain.strategy.content.enabled=true`, `paths=/**`) so every `@{...}` asset URL carries a content hash and a browser never mixes new HTML with week-old cached CSS/JS. App-wide; all pages checked. Inline SVG icons also carry `width`/`height` so they never blow up without CSS. |
 | Replay bar layout | Two rows so the scrubber gets the map's width: [Play/Pause][Stop][Reset] + scrubber, then clock + speed with its duration. The bar's buttons are `btn-sm` (exception to "default size": a compact player bar); the panel buttons stay default size. |
 | Silhouette cap | Holds in every case: when even 60 s exceeds 5 000 (e.g. a gap threshold below the sampling interval makes every point a segment end), the segment-end extras are dropped, leaving at most one silhouette per ship per 60 s. |
 | Log format guard | `IngestDuringTrackQueryTest` builds its tracking appender from the production `logback-spring.xml` (line pattern, file, archive naming), so changing any of them turns it red. The API's coverage carries `unreadableLines` (track lines in the range that did not parse) and the page warns "N log lines in this range could not be read — the log format may have changed." instead of only reporting missing data. |
+
+### Wide map (2026-12-17)
+
+Replaces the A4 map container, the drawn frame, the frame mode (and its `aria-pressed` button) and "no frame -> the current view" above.
+
+| Topic | Decision |
+|---|---|
+| Map | Beside the panel it takes all the free width, like `/chart`; height and the opening view (whole lake) unchanged. The A4 ratio belongs to the print frame only. |
+| Print | Only with a print frame: the view no longer has the shape of the page. |
+| Print frame | The button (or F) places a ready A4 frame in the middle of the view, then it is moved and resized. Drawing it with the mouse would have left keyboard users without Print. |

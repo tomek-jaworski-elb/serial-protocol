@@ -165,6 +165,26 @@ class TracksPageTest {
                 .containsPattern("new\\s+ResizeObserver\\([\\s\\S]*?\\)\\s*\\.observe\\(\\s*container\\s*\\)");
     }
 
+    /** Guard: beside the panel the map takes the free width; the A4 ratio belongs to the print frame only. */
+    @Test
+    void theMapFillsTheWidthBesideThePanel() throws Exception {
+        String css = MarkupSupport.staticSource("css/tracks.css");
+        assertThat(css).doesNotContainPattern("aspect-ratio:\\s*210")
+                .doesNotContain(".map-pane") // the width is chart.css's
+                .containsPattern("\\.tracks-panel\\s*\\{\\s*flex:\\s*0 0 400px");
+        assertThat(MarkupSupport.staticSource("css/chart.css")).containsPattern("\\.map-pane\\s*\\{\\s*flex:\\s*1 1 auto");
+    }
+
+    /** Owner's decision: only a print frame is printed, so Print waits for one and the page says so. */
+    @Test
+    void printNeedsAPrintFrame() throws Exception {
+        assertThat(tracksHtml()).contains("Print needs a drawing and a print frame.")
+                .doesNotContain("the current view is printed");
+        assertThat(MarkupSupport.staticSource("js/tracks-script.js"))
+                .containsPattern("printBtn\\.disabled\\s*=\\s*loading\\s*\\|\\|\\s*!drawn\\s*\\|\\|\\s*!printFrame")
+                .containsPattern("printFrameBtn\\?\\.addEventListener\\('click',\\s*placeFrame\\)");
+    }
+
     /**
      * Guard: a hidden button (Print frame on touch) must not be pressed by its key; Refresh scrolls its result into
      * view, the replay bar stopping above the bottom nav; a scrub ends only for the finger that started it, a second

@@ -1,4 +1,4 @@
-// /tracks: form, validation, the A4 map and the Refresh/Clear flow; tracks-draw.js draws what comes back.
+// /tracks: form, validation, the map, the print frame and the Refresh/Clear flow; tracks-draw.js draws what comes back.
 // Dates are wall-clock values in the server's display zone, held in local Date objects only so that
 // Flatpickr can show them; the browser's own zone never enters a calculation.
 
@@ -164,13 +164,6 @@ function zoomAt(pointer, newScaleRaw) {
     setView(newScale, {x: pointer.x - mapPoint.x * newScale, y: pointer.y - mapPoint.y * newScale});
 }
 
-// pointer in map coordinates
-function mapPointer() {
-    const pointer = konvaStage.getPointerPosition();
-    const scale = konvaStage.scaleX();
-    return {x: (pointer.x - konvaStage.x()) / scale, y: (pointer.y - konvaStage.y()) / scale};
-}
-
 function bindMapControls() {
     const viewportCentre = () => ({x: konvaStage.width() / 2, y: konvaStage.height() / 2});
     document.getElementById('zoomInBtn').addEventListener('click', () => zoomAt(viewportCentre(), konvaStage.scaleX() * BUTTON_ZOOM));
@@ -187,97 +180,55 @@ function bindMapControls() {
 let printLayer = null;
 let printFrame = null;       // Konva.Rect in map coordinates, or null
 let frameTransformer = null;
-let drawingFrom = null;      // map point where the current frame drag began
-let frameStarted = false;    // the drag has become a real frame
-let frameMode = false;
+const FRAME_VIEW_SHARE = 0.8; // of the view, so the handles stay in reach
 // The Print section is rendered only for USER and up: these three are null for an operator.
+const printBtn = document.getElementById('printBtn');
 const printFrameBtn = document.getElementById('printFrameBtn');
 const removeFrameBtn = document.getElementById('removeFrameBtn');
 
-function setFrameMode(on) {
-    frameMode = on;
-    printFrameBtn?.setAttribute('aria-pressed', on);
-    printFrameBtn?.classList.toggle('active', on);
-    konvaStage.draggable(!on);
-    // while drawing, an existing frame must not catch the drag
-    printLayer.listening(!on);
-    container.style.cursor = on ? 'crosshair' : '';
+// Only a print frame is printed: the map on the page has no paper format.
+function updatePrintButtons() {
+    if (!printBtn) return;
+    printBtn.disabled = loading || !drawn || !printFrame;
+    removeFrameBtn.disabled = !printFrame;
 }
 
 function removeFrame() {
     printFrame?.destroy();
     frameTransformer.nodes([]);
     printFrame = null;
-    if (removeFrameBtn) removeFrameBtn.disabled = true;
+    updatePrintButtons();
 }
 
-// A4-portrait rectangle from the drag start to the pointer; the larger of the two drags decides the size.
-function setFrameRect(corner) {
-    const width = Math.max(Math.abs(corner.x - drawingFrom.x), Math.abs(corner.y - drawingFrom.y) / A4_RATIO);
-    printFrame.setAttrs({
-        x: corner.x < drawingFrom.x ? drawingFrom.x - width : drawingFrom.x,
-        y: corner.y < drawingFrom.y ? drawingFrom.y - width * A4_RATIO : drawingFrom.y,
-        width,
-        height: width * A4_RATIO
+// An A4-portrait frame in the middle of the current view, replacing an earlier one; the user then moves and resizes it.
+function placeFrame() {
+    removeFrame();
+    const scale = konvaStage.scaleX();
+    const height = FRAME_VIEW_SHARE * Math.min(konvaStage.height(), konvaStage.width() * A4_RATIO) / scale;
+    const width = height / A4_RATIO;
+    printFrame = new Konva.Rect({
+        x: (konvaStage.width() / 2 - konvaStage.x()) / scale - width / 2,
+        y: (konvaStage.height() / 2 - konvaStage.y()) / scale - height / 2,
+        width, height,
+        fill: 'rgba(47, 125, 224, 0.08)', stroke: '#2f7de0', strokeWidth: 2, strokeScaleEnabled: false, draggable: true
     });
-}
-
-function startFrameDrag() {
-    if (!frameMode) return;
-    drawingFrom = mapPointer();
-    frameStarted = false;
-}
-
-function moveFrameDrag() {
-    if (!drawingFrom) return;
-    const corner = mapPointer();
-    if (!frameStarted) {
-        // a click is not a frame: wait for a real drag, then replace any earlier frame
-        if (Math.hypot(corner.x - drawingFrom.x, corner.y - drawingFrom.y) * konvaStage.scaleX() < 5) return;
-        frameStarted = true;
-        removeFrame();
-        printFrame = new Konva.Rect({
-            fill: 'rgba(47, 125, 224, 0.08)', stroke: '#2f7de0', strokeWidth: 2, strokeScaleEnabled: false, draggable: true
+    // Transformer scales the rect; fold that back into width/height so the rect stays plain
+    printFrame.on('transformend', () => {
+        printFrame.setAttrs({
+            width: printFrame.width() * printFrame.scaleX(),
+            height: printFrame.height() * printFrame.scaleY(),
+            scaleX: 1, scaleY: 1
         });
-        // Transformer scales the rect; fold that back into width/height so the rect stays plain
-        printFrame.on('transformend', () => {
-            printFrame.setAttrs({
-                width: printFrame.width() * printFrame.scaleX(),
-                height: printFrame.height() * printFrame.scaleY(),
-                scaleX: 1, scaleY: 1
-            });
-        });
-        printLayer.add(printFrame);
-        printFrame.moveToBottom(); // the Transformer's handles must stay on top of it
-    }
-    setFrameRect(corner);
-}
-
-function endFrameDrag() {
-    if (!drawingFrom) return;
-    drawingFrom = null;
-    if (!frameStarted) return; // only a click: keep waiting for a drag
+    });
+    printLayer.add(printFrame);
+    printFrame.moveToBottom(); // the Transformer's handles must stay on top of it
     frameTransformer.nodes([printFrame]);
-    if (removeFrameBtn) removeFrameBtn.disabled = false;
-    setFrameMode(false);
+    updatePrintButtons();
 }
 
 function bindPrintFrame() {
-    printFrameBtn?.addEventListener('click', () => setFrameMode(!frameMode));
+    printFrameBtn?.addEventListener('click', placeFrame);
     removeFrameBtn?.addEventListener('click', removeFrame);
-    konvaStage.on('mousedown touchstart', startFrameDrag);
-    konvaStage.on('mousemove touchmove', moveFrameDrag);
-    window.addEventListener('mouseup', endFrameDrag);
-    window.addEventListener('touchend', endFrameDrag);
-}
-
-// The area to print, in map coordinates: the frame, or the current view when there is none.
-function getPrintArea() {
-    if (printFrame) {
-        return {x: printFrame.x(), y: printFrame.y(), width: printFrame.width(), height: printFrame.height()};
-    }
-    const scale = konvaStage.scaleX();
-    return {x: -konvaStage.x() / scale, y: -konvaStage.y() / scale, width: konvaStage.width() / scale, height: konvaStage.height() / scale};
 }
 
 // ---------------------------------------------------------------- settings
@@ -289,7 +240,6 @@ const showSilhouettes = document.getElementById('showSilhouettes');
 const timeLabels = document.getElementById('timeLabels');
 const gapInput = document.getElementById('gapInput');
 const clearBtn = document.getElementById('clearBtn');
-const printBtn = document.getElementById('printBtn');
 const drawHint = document.getElementById('drawHint');
 const speedSlider = document.getElementById('speedSlider');
 const shipBoxes = [...form.querySelectorAll('input[name="ship"]')];
@@ -408,7 +358,7 @@ let drawn = false; // at least one point is on the map
 function updateButtons() {
     validateRange();
     clearBtn.disabled = loading || (!drawn && resultMessage === '');
-    if (printBtn) printBtn.disabled = loading || !drawn;
+    updatePrintButtons();
     drawHint.hidden = drawn;
     for (const control of [playBtn, stopBtn, resetBtn, backBtn, forwardBtn, scrubber]) control.disabled = !drawn;
 }
@@ -677,7 +627,7 @@ async function printTracks() {
         setResultMessage('The browser blocked the PDF window. Allow pop-ups for this site and press Print again.', 'warning');
         return;
     }
-    const area = getPrintArea();
+    const area = {x: printFrame.x(), y: printFrame.y(), width: printFrame.width(), height: printFrame.height()};
     printBtn.disabled = true;
     try {
         // An expired session would get a bare 403 in the new tab (stale CSRF token); this sends it through the login instead.
@@ -765,8 +715,8 @@ const SHORTCUTS = [
     {keys: ['+', '='], label: '+', what: 'Zoom in', char: true, repeat: true, run: () => press(document.getElementById('zoomInBtn'))},
     {keys: ['-'], label: '-', what: 'Zoom out', char: true, repeat: true, run: () => press(document.getElementById('zoomOutBtn'))},
     {keys: ['0'], label: '0', what: 'Whole map', char: true, run: () => press(document.getElementById('zoomResetBtn'))},
-    {keys: ['f', 'F'], label: 'F', what: 'Print frame', char: true, run: () => press(printFrameBtn)},
-    {keys: ['Escape'], label: 'Esc', what: 'Leave frame mode, otherwise Reset', run: () => frameMode ? (setFrameMode(false), true) : press(resetBtn)},
+    {keys: ['f', 'F'], label: 'F', what: 'Place the print frame in the middle of the view', char: true, run: () => press(printFrameBtn)},
+    {keys: ['Escape'], label: 'Esc', what: 'Reset the replay', run: () => press(resetBtn)},
     {keys: ['?'], label: '?', what: 'This help', char: true, run: () => (shortcutsDialog.showModal(), true)}
 ].filter((s) => printFrameBtn || s.label !== 'F'); // no Print frame shortcut without the button
 

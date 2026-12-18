@@ -9,7 +9,7 @@
  * The side query below is the literal wideLayout in tracks-script.js; keep them identical.
  */
 .tracks-wrapper .canvas-container {
-    background: #ffffff; /* the map is narrower than A4; no page gradient beside it */
+    background: #ffffff; /* the whole lake is narrower than the pane; no page gradient beside it */
 }
 
 /* no "Ships" button to keep clear of here */
@@ -17,27 +17,15 @@
     top: 0.5rem;
 }
 
-/* Side layout: a fixed A4 portrait, sized by the viewport height like the chart pane. */
+/* Side layout: the map takes the width the panel leaves (chart.css), its height follows the viewport like the chart pane. */
 @media (min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine) {
     .tracks-wrapper .canvas-container {
         height: calc(85vh - var(--replay-bar-h));
         height: calc(85svh - var(--replay-bar-h));
-        aspect-ratio: 210 / 297;
-        width: auto;
-    }
-
-    /* the A4 map and the panel are narrower than a wide screen: centre the pair */
-    .tracks-wrapper {
-        justify-content: center;
-    }
-
-    .tracks-wrapper .map-pane {
-        flex: 0 0 auto;
     }
 
     .tracks-panel {
-        flex: 0 1 400px; /* gives way on a narrow, tall window where the A4 map is wide */
-        min-width: 18rem;
+        flex: 0 0 400px;
         max-height: 85svh;
     }
 }
@@ -56,8 +44,6 @@
 
 @media (max-width: 991.98px), (orientation: portrait) and (pointer: coarse) {
     .tracks-wrapper .canvas-container {
-        width: 100%;
-        aspect-ratio: auto;
         /* 3rem header, 3rem strip */
         height: min(calc(100vw * 297 / 210), max(10rem, calc(100vh - 6rem - var(--stack-chrome) - var(--replay-bar-h))));
         height: min(calc(100vw * 297 / 210), max(10rem, calc(100svh - 6rem - var(--stack-chrome) - var(--replay-bar-h))));
