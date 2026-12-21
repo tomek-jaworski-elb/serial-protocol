@@ -321,7 +321,7 @@ Work on a branch from `master`, for example `nmea-output`. Commit only when the 
 - **IMPLEMENT**: `README.md`, `deploy/README.md`, `.claude/rules/deploy.md`, `.claude/rules/ingest-pipeline.md`, `CLAUDE.md`.
 - **MIRROR**: the neighbouring entries.
 - **GOTCHA**: The repository is public: no addresses of the server, no names of people.
-- **VALIDATE**: Read once; the links work. `AGENTS.md` does not change: no mirrored block is touched.
+- **VALIDATE**: Read once; the links work. `AGENTS.md` gets the same edit as the mirrored invariants line of `CLAUDE.md` ("Ship ids live in five places").
 
 ### Task 8: check with real programs
 - **ACTION**: The manual validation below, steps M1-M14. The implementer does M1-M4 and M12-M13; the owner starts the desktop programs (M5-M11) and checks on the station (M14).
@@ -404,7 +404,7 @@ No page changes. Open `/chart` once and see that the ships still move.
 - [ ] **M10** qtVlm: a TCP client connection to the same address and port, then M7-M9 again. Its raw-data window marks rejected sentences.
 - [ ] **M11** SEAiq Pilot, when a device is available: Host, port 10111, TCP. First as it is; if the own ship is missing, report it (the next experiments are in the research, section 10, test plan point 6).
 - [x] **M12** D8: switch the connection off in the program. `logs\nmea.log` and the console show one "connected" and one "disconnected ... closed by the program" line with the address and the counters.
-- [ ] **M13** Start once with `$env:NMEA_OUTPUT_ENABLED='false'`: no `NMEA output for` line, and `Test-NetConnection localhost -Port 10111` fails.
+- [x] **M13** (checked in the container on 2026-12-17 with `NMEA_OUTPUT_ENABLED=false`, not with these Windows commands: see What was already checked) Start once with `$env:NMEA_OUTPUT_ENABLED='false'`: no `NMEA output for` line, and `Test-NetConnection localhost -Port 10111` fails.
 - [ ] **M14** On the station with the real ships: all six ports, the same places as on `/chart`, a connection from another computer. `nmea.log` shows the address of that computer; if every device has the same address, Docker hides it on that machine.
 
 Do **not** judge speed or course with `simulator generate`: it moves ships 4.9 times too fast and about 9° off their heading (D6).
@@ -453,7 +453,7 @@ Turn the output off with `NMEA_OUTPUT_ENABLED=false` (`deploy/README.md`). The s
 | # | Point | Until it is known |
 |---|---|---|
 | O1 | Is the server reachable from the internet, and do PPU devices reach it? | R1; check before the first deploy |
-| O2 | Where is the GPS antenna on each model? | Middle of the hull |
+| O2 | Where is the GPS antenna on each model? | Middle of the hull as `/chart` draws it, `shift` included (owner, 2026-12-21) |
 | O3 | Is Lady Marie's `gpsQuality` of about 1.5 in metres? | Treated as metres; only the AIS accuracy bit depends on it |
 | O4 | SEAiq Pilot | Unconfirmed (D7) |
 

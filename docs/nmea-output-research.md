@@ -275,7 +275,7 @@ charts. The maker's site offers a [30-day trial on request](http://seaiq.com/ent
 
 1. NMEA 0183 position sentences carry no ship number, so one connection can describe only one own ship. AIS messages carry
    an MMSI, so any number of ships can share a connection.
-2. **Recommended: one TCP port per ship.** Port 10110 + ship id, so 10111 (Warta) to 10116 (Lady Marie). On each port that
+2. **Recommended: one TCP port per ship.** By default 10111 (Warta) to 10116 (Lady Marie); each port has its own variable, `NMEA_OUTPUT_PORT_WARTA` and so on (plan, D2). On each port that
    ship is the own ship and the other five are AIS targets. The pilot chooses a ship by choosing a port; nothing has to be
    switched on the server. 10111 is registered only for UDP, we use TCP.
 3. Alternatives: one port with one own ship set in the configuration; or all six as AIS targets and no own ship, which
@@ -379,7 +379,7 @@ Still open, none of them blocks the first version:
 
 | # | Question | Until then |
 |---|---|---|
-| 11.5 | Where is the GPS antenna on each model? (8.11) | Middle of the hull |
+| 11.5 | Where is the GPS antenna on each model? (8.11) | Middle of the hull as `/chart` draws it, `shift` from `ship-hulls.yml` included (owner, 2026-12-21) |
 | 11.6 | Who can explain the rudder and engine bytes, and Lady Marie's `gpsQuality`? (5.4, 5.6) | `RSA` and `RPM` are not sent |
 
 ## 12. Not checked
@@ -395,6 +395,7 @@ Still open, none of them blocks the first version:
 |---|---|---|
 | M1-M3 | 2026-12-17 | Passed with the built JAR in a container with MariaDB, fed by the recording: six ports opened, a client on Windows received 190 sentences, decoded by `pynmea2` and `pyais` |
 | M4 | 2026-12-17 | `nmea.log` written; `/chart` not looked at in a browser |
-| M12 | 2026-12-17 | Passed with a test client, not yet with a chart program |
+| M5-M9 | 2026-12-17 | Passed in OpenCPN 5.14.2 on Windows, by the owner (plan, What was already checked) |
+| M12 | 2026-12-17 | Passed with a test client, then in OpenCPN 5.14.2 |
 | M13 | 2026-12-17 | Passed: `NMEA_OUTPUT_ENABLED=false`, no port open |
-| M5-M11, M14 | | Open: OpenCPN, qtVlm, SEAiq Pilot, the station |
+| M10, M11, M14 | | Open: qtVlm, SEAiq Pilot, the station |

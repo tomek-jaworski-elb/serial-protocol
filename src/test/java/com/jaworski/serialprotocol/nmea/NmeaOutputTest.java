@@ -152,7 +152,15 @@ class NmeaOutputTest {
     @Test
     void theProductionLogFileIsFedByThisPackage() throws Exception {
         assertThat(new ClassPathResource("logback-spring.xml").getContentAsString(StandardCharsets.UTF_8))
-                .contains("<logger name=\"" + NmeaClient.class.getPackageName() + "\">");
+                .containsPattern("<logger name=\"" + NmeaClient.class.getPackageName().replace(".", "\\.")
+                        + "\">\\s*<appender-ref ref=\"NMEA-FILE\"/>");
+    }
+
+    /** The heading sent must be the one /chart draws (D3), and the speed is scaled by the models' 1:24. */
+    @Test
+    void theHeadingCorrectionAndTheScaleAreThoseOfTheChart() throws Exception {
+        assertThat(new ClassPathResource("static/js/common/ship-geometry.js").getContentAsString(StandardCharsets.UTF_8))
+                .contains("const ANGLE_CORRECTION = 9;", "const MODEL_SCALE = 24;");
     }
 
     @Test
@@ -243,9 +251,14 @@ class NmeaOutputTest {
     }
 
     @Test
-    void aFrameOfAnUnknownShipOrAStoppedOutputIsIgnored() {
+    void aFrameOfAnUnknownShipOrAStoppedOutputIsIgnored() throws Exception {
         start(false);
-        output.publish(frame(-1));
+        try (Socket client = connect(WARTA)) {
+            waitForClients(1);
+            output.publish(frame(-1));
+            output.publish(frame(WARTA));
+            assertThat(read(client, 1).getFirst()).startsWith("$GPRMC");
+        }
         output.stop();
         output.publish(frame(WARTA));
     }
