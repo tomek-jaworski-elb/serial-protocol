@@ -1,5 +1,6 @@
 package com.jaworski.serialprotocol.service.ingest;
 
+import com.jaworski.serialprotocol.nmea.NmeaOutput;
 import com.jaworski.serialprotocol.serial.SessionType;
 import com.jaworski.serialprotocol.service.WebSocketPublisher;
 import com.jaworski.serialprotocol.service.utils.JsonMapperService;
@@ -23,6 +24,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
@@ -44,13 +46,16 @@ class FrameIngestServiceTest {
     @Mock
     private WebSocketPublisher publisher;
 
+    @Mock
+    private NmeaOutput nmeaOutput;
+
     private FrameIngestService service;
 
     @BeforeEach
     void setUp() {
         MassageValuesOperations values = new MassageValuesOperations();
         MessageTranslator translator = new MessageTranslator(new MessageCommon(values), new MessageLadyMarie(values));
-        service = new FrameIngestService(publisher, new JsonMapperService(), translator);
+        service = new FrameIngestService(publisher, new JsonMapperService(), translator, nmeaOutput);
     }
 
     @Test
@@ -61,6 +66,7 @@ class FrameIngestServiceTest {
         inOrder.verify(publisher).publishForAllClients(Arrays.toString(WARTA), SessionType.RS);
         inOrder.verify(publisher).publishForAllClients(argThat((String json) -> json.contains("\"modelName\":1")), eq(SessionType.JSON));
         verifyNoMoreInteractions(publisher);
+        verify(nmeaOutput).publish(argThat(dto -> dto.getModelName() == 1));
     }
 
     @Test
@@ -72,6 +78,7 @@ class FrameIngestServiceTest {
 
         verify(publisher).publishForAllClients(Arrays.toString(corrupted), SessionType.RS);
         verify(publisher, never()).publishForAllClients(anyString(), eq(SessionType.JSON));
+        verifyNoInteractions(nmeaOutput);
     }
 
     @Test
