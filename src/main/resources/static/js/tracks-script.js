@@ -9,7 +9,7 @@ const BUTTON_ZOOM = 1.3;   // +/- button step, as on /chart
 const MAX_SCALE = 4;
 const A4_RATIO = 297 / 210; // height / width of the portrait page
 const SCALE_BAR_MAX_PX = 120;
-const wideLayout = window.matchMedia('(min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine)'); // tracks.css: the panel beside the map, not under it
+const wideLayout = window.matchMedia('(min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine)'); // tracks.css: the side drawer over the map, not the bottom sheet
 
 // ---------------------------------------------------------------- time range
 
@@ -42,7 +42,10 @@ function pickerWallMs(date) {
 const fromInput = document.getElementById('fromInput');
 const toInput = document.getElementById('toInput');
 const rangeError = document.getElementById('rangeError');
-const refreshBtn = document.getElementById('refreshBtn');
+const refreshBtn = document.getElementById('refreshBtn');             // in the rail, icon only
+const refreshDrawerBtn = document.getElementById('refreshDrawerBtn'); // in the open drawer, labelled; the same handler
+const refreshButtons = [refreshBtn, refreshDrawerBtn];
+const replayBar = document.querySelector('.replay-bar');
 let loading = false;
 let fromPicker = null;
 let toPicker = null;
@@ -63,7 +66,8 @@ function validateRange() {
     rangeError.textContent = problem;
     fromInput.classList.toggle('is-invalid', problem !== '');
     toInput.classList.toggle('is-invalid', problem !== '');
-    refreshBtn.disabled = loading || problem !== '';
+    for (const btn of refreshButtons) btn.disabled = loading || problem !== '';
+    refreshBtn.title = problem || 'Refresh'; // #rangeError sits in a drawer that may be closed
 }
 
 // The header makes Spring answer an expired session with a bare 401 instead of a Basic-auth popup.
@@ -124,6 +128,44 @@ function updateScaleBar() {
     document.getElementById('scaleBarLabel').textContent = nm + ' Nm';
 }
 
+// What the drawer and the replay bar cover, from state and the sizes in tracks.css (never from a rect mid-transition).
+// Right: the stacked layout covers nothing, the settings sit under the map. Bottom: the expanded bar's height, so the whole
+// map stays clear of it; the collapsed bar is a small corner of the pane (beside the narrow lake), which the view may
+// lie under, so it counts for nothing (the scale bar still clears it through --replay-bar-h).
+function viewInsets() {
+    const css = getComputedStyle(container.closest('.tracks-wrapper'));
+    const px = (name) => parseFloat(css.getPropertyValue(name));
+    const right = wideLayout.matches ? px('--rail-w') + (drawerOpen ? px('--drawer-w') : 0) : 0;
+    return {right, bottom: replayBarOpen ? replayBar.offsetHeight : 0};
+}
+
+// --inset-right moves the zoom buttons, the notices and the bar; --replay-bar-h lifts the scale bar over the bar
+function setInsets() {
+    mapInsets = viewInsets();
+    const root = document.documentElement.style;
+    root.setProperty('--inset-right', mapInsets.right + 'px');
+    root.setProperty('--replay-bar-h', replayBar.offsetHeight + 'px');
+}
+
+// The part of the stage the user sees, and its centre in stage pixels.
+function uncoveredBox() {
+    return {width: konvaStage.width() - mapInsets.right, height: konvaStage.height() - mapInsets.bottom};
+}
+
+function viewCentre() {
+    const box = uncoveredBox();
+    return {x: box.width / 2, y: box.height / 2};
+}
+
+// A toggle does not resize the stage, so refitOnResize cannot see it: re-fit a whole view, re-clamp a zoomed one.
+function applyInsets() {
+    const wasWhole = Math.abs(konvaStage.scaleX() - minScale) < 1e-6;
+    konvaStage.stopDrag(); // a drag in flight would keep the old bounds
+    setInsets();
+    minScale = wholeMapScale(konvaStage);
+    setView(wasWhole ? minScale : clampScale(konvaStage.scaleX()), konvaStage.position());
+}
+
 function setView(scale, pos) {
     konvaStage.scale({x: scale, y: scale});
     konvaStage.position(clampToMap(konvaStage, pos, scale));
@@ -148,12 +190,14 @@ function refitOnResize() {
     if (!w || !h || (w === konvaStage.width() && h === konvaStage.height())) return;
     const scale = konvaStage.scaleX();
     const wasWhole = Math.abs(scale - minScale) < 1e-6;
-    const centre = {x: (konvaStage.width() / 2 - konvaStage.x()) / scale, y: (konvaStage.height() / 2 - konvaStage.y()) / scale};
+    const old = viewCentre();
+    const centre = {x: (old.x - konvaStage.x()) / scale, y: (old.y - konvaStage.y()) / scale};
     konvaStage.stopDrag(); // a drag in flight would keep the old bounds
     fitStageToContainer(wasWhole);
     if (wasWhole) return;
     const s = clampScale(scale);
-    setView(s, {x: w / 2 - centre.x * s, y: h / 2 - centre.y * s});
+    const now = viewCentre();
+    setView(s, {x: now.x - centre.x * s, y: now.y - centre.y * s});
 }
 
 // zoom keeping the given viewport point fixed
@@ -165,9 +209,8 @@ function zoomAt(pointer, newScaleRaw) {
 }
 
 function bindMapControls() {
-    const viewportCentre = () => ({x: konvaStage.width() / 2, y: konvaStage.height() / 2});
-    document.getElementById('zoomInBtn').addEventListener('click', () => zoomAt(viewportCentre(), konvaStage.scaleX() * BUTTON_ZOOM));
-    document.getElementById('zoomOutBtn').addEventListener('click', () => zoomAt(viewportCentre(), konvaStage.scaleX() / BUTTON_ZOOM));
+    document.getElementById('zoomInBtn').addEventListener('click', () => zoomAt(viewCentre(), konvaStage.scaleX() * BUTTON_ZOOM));
+    document.getElementById('zoomOutBtn').addEventListener('click', () => zoomAt(viewCentre(), konvaStage.scaleX() / BUTTON_ZOOM));
     document.getElementById('zoomResetBtn').addEventListener('click', () => fitStageToContainer(true));
     konvaStage.on('wheel', (e) => {
         e.evt.preventDefault();
@@ -185,11 +228,12 @@ const FRAME_VIEW_SHARE = 0.8; // of the view, so the handles stay in reach
 const printBtn = document.getElementById('printBtn');
 const printFrameBtn = document.getElementById('printFrameBtn');
 const removeFrameBtn = document.getElementById('removeFrameBtn');
+let exporting = false; // the ~0.4 s print export: placing a frame meanwhile must not re-enable Print
 
 // Only a print frame is printed: the map on the page has no paper format.
 function updatePrintButtons() {
     if (!printBtn) return;
-    printBtn.disabled = loading || !drawn || !printFrame;
+    printBtn.disabled = loading || !drawn || !printFrame || exporting;
     removeFrameBtn.disabled = !printFrame;
 }
 
@@ -204,11 +248,13 @@ function removeFrame() {
 function placeFrame() {
     removeFrame();
     const scale = konvaStage.scaleX();
-    const height = FRAME_VIEW_SHARE * Math.min(konvaStage.height(), konvaStage.width() * A4_RATIO) / scale;
+    const box = uncoveredBox();
+    const centre = viewCentre();
+    const height = FRAME_VIEW_SHARE * Math.min(box.height, box.width * A4_RATIO) / scale;
     const width = height / A4_RATIO;
     printFrame = new Konva.Rect({
-        x: (konvaStage.width() / 2 - konvaStage.x()) / scale - width / 2,
-        y: (konvaStage.height() / 2 - konvaStage.y()) / scale - height / 2,
+        x: (centre.x - konvaStage.x()) / scale - width / 2,
+        y: (centre.y - konvaStage.y()) / scale - height / 2,
         width, height,
         fill: 'rgba(47, 125, 224, 0.08)', stroke: '#2f7de0', strokeWidth: 2, strokeScaleEnabled: false, draggable: true
     });
@@ -244,6 +290,11 @@ const drawHint = document.getElementById('drawHint');
 const speedSlider = document.getElementById('speedSlider');
 const shipBoxes = [...form.querySelectorAll('input[name="ship"]')];
 const SETTINGS_KEY = 'tracks.settings';
+const DRAWER_OPEN_MIN_WIDTH = 1200; // narrower touch screens (landscape tablets) start with the drawer closed; a mouse never does
+let drawerOpen = true;
+let drawerChosen = false; // the first-visit default depends on the device, so it is stored only once the user toggles
+let replayBarOpen = true;
+const coarsePointer = window.matchMedia('(pointer: coarse)'); // a touch screen starts with the replay bar collapsed
 const MIN_TIME_LABEL_PERIOD = 10; // below this the labels would overlap
 
 // The range, frame and view always start fresh; only these are remembered.
@@ -260,7 +311,7 @@ function saveSettings() {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify({
             ships: shipBoxes.filter((box) => box.checked).map((box) => Number(box.value)),
             period: chosenPeriod, showSilhouettes: showSilhouettes.checked, timeLabels: timeLabels.checked, gap: gapInput.value,
-            speed: Number(speedSlider.value)
+            speed: Number(speedSlider.value), drawerOpen: drawerChosen ? drawerOpen : undefined, replayBarOpen
         }));
     } catch (e) {
         // storage blocked: the page works with its defaults
@@ -276,6 +327,104 @@ function restoreSettings() {
     if (typeof saved.timeLabels === 'boolean') timeLabels.checked = saved.timeLabels;
     if (Number.isInteger(+saved.gap) && saved.gap >= 1 && saved.gap <= 600) gapInput.value = saved.gap;
     if (saved.speed >= 1 && saved.speed <= 10) speedSlider.value = saved.speed;
+    drawerChosen = typeof saved.drawerOpen === 'boolean';
+    drawerOpen = drawerChosen ? saved.drawerOpen
+        : !(coarsePointer.matches && window.innerWidth < DRAWER_OPEN_MIN_WIDTH);
+    replayBarOpen = typeof saved.replayBarOpen === 'boolean' ? saved.replayBarOpen : !coarsePointer.matches;
+}
+
+// ---------------------------------------------------------------- settings drawer
+
+const drawerToggle = document.getElementById('drawerToggle');
+const drawerBody = document.getElementById('tracksDrawerBody');
+const drawer = drawerBody.closest('.tracks-drawer');
+
+const settingsPill = document.getElementById('settingsPill');
+const sheetCloseBtn = document.getElementById('sheetCloseBtn');
+const sheetBackdrop = document.getElementById('tracksBackdrop');
+const mapBox = container.closest('.map-box');
+const pageHeader = document.querySelector('body > header');
+let sheetOpen = false; // stacked layout: the drawer as a bottom sheet; never stored, a visit starts with it closed
+
+// One function of (layout, drawerOpen, sheetOpen) for inert, aria-expanded, the dialog attributes, the closed look and
+// the insets; the stage is not there yet on the first call (the saved state is applied before initStage()).
+function syncDrawer() {
+    const wide = wideLayout.matches;
+    if (wide) sheetOpen = false; // the sheet's open state does not outlive the layout
+    const shown = wide ? drawerOpen : sheetOpen; // the sheet is out of the page flow, closed or open
+    const holder = wide ? drawerBody : drawer; // a closed sheet takes its rail with it
+    if (!shown && holder.contains(document.activeElement)) (wide ? drawerToggle : settingsPill).focus();
+    drawerBody.inert = !shown;
+    drawer.inert = !wide && !sheetOpen; // F or Refresh must not press a button nobody sees
+    drawerToggle.setAttribute('aria-expanded', shown);
+    settingsPill.setAttribute('aria-expanded', sheetOpen);
+    drawer.classList.toggle('closed', !shown);
+    sheetBackdrop.classList.toggle('open', sheetOpen);
+    // modal while open: the page behind it is inert
+    mapBox.inert = sheetOpen;
+    pageHeader.inert = sheetOpen;
+    if (sheetOpen) {
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-modal', 'true');
+        drawer.setAttribute('aria-labelledby', 'tracksTitle');
+    } else {
+        drawer.removeAttribute('role');
+        drawer.removeAttribute('aria-modal');
+        drawer.removeAttribute('aria-labelledby');
+    }
+    if (konvaStage) applyInsets();
+}
+
+function toggleDrawer() {
+    drawerOpen = !drawerOpen;
+    drawerChosen = true;
+    saveSettings();
+    syncDrawer();
+}
+
+function setSheetOpen(open) {
+    sheetOpen = open;
+    syncDrawer();
+    if (open) drawerBody.querySelector('input, button')?.focus(); // the first field
+    else settingsPill.focus();
+}
+
+// Esc closes the topmost overlay: the calendar and the shortcuts dialog handle their own Esc, then the sheet, and only
+// then it resets the replay (the capture phase sees the calendar before it closes itself).
+function onSheetEscape(e) {
+    if (e.key !== 'Escape' || !sheetOpen || shortcutsDialog.open || document.querySelector('.flatpickr-calendar.open')) return;
+    e.preventDefault();
+    setSheetOpen(false);
+}
+
+// ---------------------------------------------------------------- replay bar toggle
+
+const replayBarToggle = document.getElementById('replayBarToggle');
+const replayBody = document.getElementById('replayBarBody');
+let replayBarHeight = 0; // the last height the observer saw
+
+// One function of replayBarOpen for hidden, aria-expanded, the collapsed look and the insets (the stage may not be there yet).
+function syncReplayBar() {
+    if (!replayBarOpen && replayBody.contains(document.activeElement)) replayBarToggle.focus();
+    replayBody.hidden = !replayBarOpen;
+    replayBarToggle.setAttribute('aria-expanded', replayBarOpen);
+    replayBar.classList.toggle('collapsed', !replayBarOpen);
+    if (konvaStage) applyInsets();
+}
+
+function toggleReplayBar() {
+    replayBarOpen = !replayBarOpen;
+    saveSettings();
+    syncReplayBar();
+}
+
+// The bar wraps to 2 or 3 rows with the width of the map: its height is the bottom inset while expanded.
+function observeReplayBar() {
+    new ResizeObserver(() => {
+        if (replayBar.offsetHeight === replayBarHeight) return;
+        replayBarHeight = replayBar.offsetHeight;
+        if (konvaStage) applyInsets();
+    }).observe(replayBar);
 }
 
 // A ticked ship shows its captain field; the field keeps what was typed while hidden.
@@ -299,15 +448,19 @@ function readSettings() {
 // ---------------------------------------------------------------- messages
 
 const messageBox = document.getElementById('tracksMessage');
+const sheetStatus = document.getElementById('sheetStatus');
 let resultMessage = '';   // what the last Refresh found, or why it failed
 let resultKind = 'info';
 let periodNote = '';      // silhouette cap, about the drawing on the map
 
 function renderMessage() {
     const text = [resultMessage, periodNote].filter(Boolean).join('\n');
+    // Role first, text second: a role change in the same tick as the text is announced unreliably.
+    messageBox.setAttribute('role', resultKind === 'danger' ? 'alert' : 'status');
     messageBox.textContent = text;
-    messageBox.classList.toggle('d-none', text === '');
     for (const kind of ['info', 'warning', 'danger']) messageBox.classList.toggle('alert-' + kind, kind === resultKind);
+    // the open sheet makes the map, and so #tracksMessage, inert: a region inside the sheet carries the result to a screen reader
+    sheetStatus.textContent = sheetOpen ? text : '';
 }
 
 function setResultMessage(text, kind = 'info') {
@@ -360,12 +513,12 @@ function updateButtons() {
     clearBtn.disabled = loading || (!drawn && resultMessage === '');
     updatePrintButtons();
     drawHint.hidden = drawn;
-    for (const control of [playBtn, stopBtn, resetBtn, backBtn, forwardBtn, scrubber]) control.disabled = !drawn;
+    for (const control of [playBtn, stopBtn, resetBtn, scrubber]) control.disabled = !drawn;
 }
 
 function setLoading(on) {
     loading = on;
-    refreshBtn.querySelector('.spinner-border').classList.toggle('d-none', !on);
+    for (const btn of refreshButtons) btn.querySelector('.spinner-border').classList.toggle('d-none', !on);
     updateButtons();
 }
 
@@ -400,7 +553,7 @@ function showResult(result, requestedIds, from, to) {
         clearDrawing();
         setShipNotes(new Set(requestedIds));
         setResultMessage(lines(emptyMessage(result.coverage, from, to), unreadableNote(result.coverage)), 'warning');
-        return;
+        return false;
     }
     const colorOf = (id) => shipBoxes.find((box) => Number(box.value) === id).dataset.color;
     setTracks(withPoints, colorOf);
@@ -414,12 +567,15 @@ function showResult(result, requestedIds, from, to) {
     setShipNotes(new Set(requestedIds.filter((id) => !withPoints.some((ship) => ship.id === id))));
     const note = unreadableNote(result.coverage);
     setResultMessage(lines(partialMessage(result.coverage, from, to), note), note ? 'warning' : 'info');
+    return true;
 }
 
-// Below the side layout the panel sits under the map: after a plain result bring the replay bar up to just
-// above the bottom nav (scroll-margin-bottom in tracks.css), otherwise the message that says what went wrong.
-function revealResult() {
+// Below the wide layout the page scrolls: after a plain result bring the bottom of the map, where the replay
+// bar lies, up to just above the bottom nav (scroll-margin-bottom in tracks.css), otherwise the message that says what went wrong.
+// drewNow: this Refresh drew tracks (D12); `drawn` may still hold an earlier drawing.
+function revealResult(drewNow) {
     if (wideLayout.matches) return;
+    if (sheetOpen && drewNow) setSheetOpen(false); // the sheet would hide the tracks (owner, 2026-12-22)
     if (drawn && resultKind === 'info') document.querySelector('.replay-bar').scrollIntoView({block: 'end'});
     else messageBox.parentElement.scrollIntoView();
 }
@@ -428,17 +584,18 @@ async function refresh() {
     const ids = shipBoxes.filter((box) => box.checked).map((box) => Number(box.value));
     if (ids.length === 0) {
         setResultMessage('Choose at least one ship.', 'warning');
-        revealResult();
+        revealResult(false);
         updateButtons();
         return;
     }
     const from = fromPicker.selectedDates[0];
     const to = toPicker.selectedDates[0];
     setLoading(true);
+    let drewNow = false;
     try {
         const response = await fetchApi(`/tracks/api/points?from=${isoLocal(from)}&to=${isoLocal(to)}&models=${ids.join(',')}`);
         if (response.ok) {
-            showResult(await response.json(), ids, from, to);
+            drewNow = showResult(await response.json(), ids, from, to);
         } else if (response.status === 503) {
             setResultMessage('The server is busy with another track query, try again in a moment.', 'danger');
         } else {
@@ -450,7 +607,7 @@ async function refresh() {
         setResultMessage('The track query failed.', 'danger');
     } finally {
         setLoading(false);
-        revealResult();
+        revealResult(drewNow);
     }
 }
 
@@ -462,13 +619,11 @@ function clear() {
 
 // ---------------------------------------------------------------- replay
 
-const SKIP_MS = 10000; // the -10 s / +10 s buttons and the J / L keys
+const SKIP_MS = 10000; // the J / L keys
 const MAX_STEP_MS = 250; // a frame step is capped, so a tab coming back from the background does not jump
 const playBtn = document.getElementById('playBtn');
 const stopBtn = document.getElementById('stopBtn');
 const resetBtn = document.getElementById('resetBtn');
-const backBtn = document.getElementById('backBtn');
-const forwardBtn = document.getElementById('forwardBtn');
 const scrubber = document.getElementById('replayScrubber');
 let replayStart = 0; // epoch ms: first and last point of the drawn tracks
 let replayEnd = 0;
@@ -543,8 +698,6 @@ function bindReplay() {
     playBtn.addEventListener('click', () => playing ? pause() : play());
     stopBtn.addEventListener('click', stop);
     resetBtn.addEventListener('click', resetReplay);
-    backBtn.addEventListener('click', () => goTo(clockT - SKIP_MS));
-    forwardBtn.addEventListener('click', () => goTo(clockT + SKIP_MS));
     let scrubPointer = null; // only the finger that grabbed the scrubber ends the drag, not a second one lifting
     scrubber.addEventListener('pointerdown', (e) => {
         if (scrubPointer !== null) return; // a second finger must not take over the drag or drop the pending resume
@@ -628,7 +781,8 @@ async function printTracks() {
         return;
     }
     const area = {x: printFrame.x(), y: printFrame.y(), width: printFrame.width(), height: printFrame.height()};
-    printBtn.disabled = true;
+    exporting = true;
+    updatePrintButtons();
     try {
         // An expired session would get a bare 403 in the new tab (stale CSRF token); this sends it through the login instead.
         await fetchApi('/tracks/api/days');
@@ -654,13 +808,21 @@ async function printTracks() {
         pdfWindow.close();
         throw e;
     } finally {
+        exporting = false;
         updateButtons();
     }
 }
 
 function bindControls() {
-    refreshBtn.addEventListener('click', refresh);
+    for (const btn of refreshButtons) btn.addEventListener('click', refresh);
     clearBtn.addEventListener('click', clear);
+    drawerToggle.addEventListener('click', toggleDrawer);
+    settingsPill.addEventListener('click', () => setSheetOpen(true));
+    sheetCloseBtn.addEventListener('click', () => setSheetOpen(false));
+    sheetBackdrop.addEventListener('click', () => setSheetOpen(false));
+    document.addEventListener('keydown', onSheetEscape, true);
+    replayBarToggle.addEventListener('click', toggleReplayBar);
+    wideLayout.addEventListener('change', syncDrawer);
     printBtn?.addEventListener('click', printTracks);
     shipBoxes.forEach((box) => box.addEventListener('change', () => {
         showCaptainFields();
@@ -697,14 +859,26 @@ const shortcutsDialog = document.getElementById('shortcutsDialog');
 const shortcutsOn = document.getElementById('shortcutsOn');
 let shortcutsEnabled = true;
 
-const press = (btn) => !btn.disabled && btn.getClientRects().length > 0 && (btn.click(), true); // a hidden button (Print frame on touch) must not act
+const press = (btn) => !btn.disabled && btn.getClientRects().length > 0 && !btn.closest('[inert]') && (btn.click(), true); // a hidden button (Print frame on touch) must not act
 const goTo = (time) => !scrubber.disabled && (seek(Math.min(Math.max(time, replayStart), replayEnd)), true);
+// S and Esc act on the replay itself: with the bar collapsed their buttons are hidden, which press() would refuse.
+const stopReplay = () => drawn && (stop(), true);
+const replayStatus = document.getElementById('replayStatus');
+function resetByKey() {
+    if (!drawn) return false;
+    resetReplay();
+    if (!replayBarOpen) {
+        replayStatus.textContent = 'Replay reset';
+        setTimeout(() => replayStatus.textContent = '', 3000);
+    }
+    return true;
+}
 const nudgeSpeed = (step) => (speedSlider[step](), speedSlider.dispatchEvent(new Event('input')), true);
 
 // The one table behind both the key handler and the help dialog. char: a single-character key, which the user can switch off (WCAG 2.1.4).
 const SHORTCUTS = [
     {keys: [' ', 'k', 'K'], label: 'Space, K', what: 'Play / pause', char: true, run: () => press(playBtn)},
-    {keys: ['s', 'S'], label: 'S', what: 'Stop', char: true, run: () => press(stopBtn)},
+    {keys: ['s', 'S'], label: 'S', what: 'Stop', char: true, run: stopReplay},
     {keys: ['j', 'J'], label: 'J', what: 'Back 10 s', char: true, repeat: true, run: () => goTo(clockT - SKIP_MS)},
     {keys: ['l', 'L'], label: 'L', what: 'Forward 10 s', char: true, repeat: true, run: () => goTo(clockT + SKIP_MS)},
     {keys: ['Home'], label: 'Home', what: 'Start', run: () => goTo(replayStart)},
@@ -715,13 +889,16 @@ const SHORTCUTS = [
     {keys: ['+', '='], label: '+', what: 'Zoom in', char: true, repeat: true, run: () => press(document.getElementById('zoomInBtn'))},
     {keys: ['-'], label: '-', what: 'Zoom out', char: true, repeat: true, run: () => press(document.getElementById('zoomOutBtn'))},
     {keys: ['0'], label: '0', what: 'Whole map', char: true, run: () => press(document.getElementById('zoomResetBtn'))},
+    {keys: ['p', 'P'], label: 'P', what: 'Settings drawer', char: true, run: () => wideLayout.matches ? press(drawerToggle) : (setSheetOpen(true), true)},
+    {keys: ['b', 'B'], label: 'B', what: 'Replay bar', char: true, run: () => press(replayBarToggle)},
     {keys: ['f', 'F'], label: 'F', what: 'Place the print frame in the middle of the view', char: true, run: () => press(printFrameBtn)},
-    {keys: ['Escape'], label: 'Esc', what: 'Reset the replay', run: () => press(resetBtn)},
+    {keys: ['Escape'], label: 'Esc', what: 'Reset the replay', run: resetByKey},
     {keys: ['?'], label: '?', what: 'This help', char: true, run: () => (shortcutsDialog.showModal(), true)}
 ].filter((s) => printFrameBtn || s.label !== 'F'); // no Print frame shortcut without the button
 
 function onKeydown(e) {
     if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey) return; // AltGr is Ctrl+Alt
+    if (sheetOpen) return; // a modal dialog: the page's keys wait (Esc was handled in the capture phase)
     const target = e.target;
     if (target.closest('input:not([type=checkbox], [type=range]), textarea, select, [contenteditable]:not([contenteditable=false]), .flatpickr-calendar, dialog')) return;
     const shortcut = SHORTCUTS.find((s) => s.keys?.includes(e.key));
@@ -788,22 +965,34 @@ function initStage() {
 
     showMap(mapLayer, () => MAX_SCALE, () => fitStageToContainer(true));
 
+    setInsets();
     fitStageToContainer(true);
     bindMapControls();
     bindStagePinch(konvaStage, container, zoomAt);
     bindPrintFrame();
 }
 
-initStage();
-initPickers();
+// The map's height in tracks.css is calc(100svh - --header-h); the top bar wraps to two rows between 992 and ~1100 px.
+function setHeaderHeight() {
+    document.documentElement.style.setProperty('--header-h', pageHeader.offsetHeight + 'px');
+}
+setHeaderHeight();
+new ResizeObserver(setHeaderHeight).observe(pageHeader);
+
+// Stored page settings first: the drawer and bar state must be known before the first fit.
 restoreSettings();
 showCaptainFields();
 readSettings();
+syncDrawer();
+syncReplayBar();
+initStage();
+initPickers();
 setGap(Number(gapInput.value));
 bindControls();
 bindReplay();
 bindShortcuts();
 showReplayState();
+observeReplayBar();
 
 // The container's own box, not window 'resize', as on /chart: iOS Safari may report a stale size,
 // or none, on rotation. No loop: the box size comes from CSS, never from the canvas inside it.

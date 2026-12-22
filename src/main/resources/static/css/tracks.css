@@ -1,11 +1,13 @@
 /* /tracks: what differs from /chart. The map pane, zoom controls and ship rows come from chart.css. */
 
 .tracks-wrapper {
-    --replay-bar-h: 5rem; /* the bar's two rows and padding: map + bar fill what the map alone did */
+    /* what tracks-script.js viewInsets() reads: literal px, the drawer's rail and body */
+    --rail-w: 48px;
+    --drawer-w: 400px;
 }
 
 /*
- * Two layouts. Side: the panel beside the map. Stacked: the panel under it, i.e. everything else.
+ * Two layouts. Side: the settings drawer over the right of the map. Stacked: a bottom sheet, i.e. everything else.
  * The side query below is the literal wideLayout in tracks-script.js; keep them identical.
  */
 .tracks-wrapper .canvas-container {
@@ -17,21 +19,53 @@
     top: 0.5rem;
 }
 
-/* Side layout: the map takes the width the panel leaves (chart.css), its height follows the viewport like the chart pane. */
+/* Side layout: the map takes the whole width under the drawer and reaches the bottom of the screen; the footer
+   comes after a scroll. --header-h is set from the header's height by tracks-script.js (the top bar wraps to two rows
+   around 992-1100 px).
+   The settings drawer lies over the right of the map pane; closed, it is moved right by its body so the rail stays. */
 @media (min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine) {
     .tracks-wrapper .canvas-container {
-        height: calc(85vh - var(--replay-bar-h));
-        height: calc(85svh - var(--replay-bar-h));
+        height: calc(100vh - var(--header-h, 3rem));
+        height: calc(100svh - var(--header-h, 3rem));
+    }
+
+    .tracks-wrapper .map-pane {
+        overflow: hidden; /* a closed drawer is translated outside the pane */
+    }
+
+    .tracks-drawer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 30; /* above the zoom buttons and notices, which move left of it */
+        display: flex;
+        height: calc(100vh - var(--header-h, 3rem));
+        height: calc(100svh - var(--header-h, 3rem));
+        box-shadow: -1px 0 0 var(--fb-border, #dde1e8), -2px 0 8px rgb(0 0 0 / 10%);
+        transition: transform 0.2s;
+    }
+
+    .tracks-drawer.closed {
+        transform: translateX(var(--drawer-w));
     }
 
     .tracks-panel {
-        flex: 0 0 400px;
-        max-height: 85svh;
+        flex: 0 0 var(--drawer-w);
+    }
+
+    /* the stage does not move with the drawer: the covered part is reflected here instead (insets in tracks-script.js) */
+    .tracks-wrapper .map-controls {
+        right: calc(10px + var(--inset-right, 0px));
+        transition: right 0.2s;
+    }
+
+    .tracks-wrapper .map-notices {
+        right: calc(4rem + var(--inset-right, 0px));
     }
 }
 
-/* Stacked layout: full width, A4 tall but never taller than what is left of the screen,
-   so the page strip below the map stays free for scrolling with a finger. */
+/* Stacked layout: full width, A4 tall but never taller than what is left of the screen, less a 3rem strip
+   below the map that stays free for scrolling with a finger (D11). */
 .tracks-wrapper {
     --stack-chrome: 0px; /* the bottom nav, which only shows below lg */
 }
@@ -44,9 +78,9 @@
 
 @media (max-width: 991.98px), (orientation: portrait) and (pointer: coarse) {
     .tracks-wrapper .canvas-container {
-        /* 3rem header, 3rem strip */
-        height: min(calc(100vw * 297 / 210), max(10rem, calc(100vh - 6rem - var(--stack-chrome) - var(--replay-bar-h))));
-        height: min(calc(100vw * 297 / 210), max(10rem, calc(100svh - 6rem - var(--stack-chrome) - var(--replay-bar-h))));
+        /* header, then a 3rem strip under the map for scrolling the page with a finger (D11) */
+        height: min(calc(100vw * 297 / 210), max(10rem, calc(100vh - var(--header-h, 3rem) - 3rem - var(--stack-chrome))));
+        height: min(calc(100vw * 297 / 210), max(10rem, calc(100svh - var(--header-h, 3rem) - 3rem - var(--stack-chrome))));
     }
 
     /* beats chart.css's lg row, which a portrait tablet still matches */
@@ -55,16 +89,44 @@
     }
 }
 
-/* Video-player bar under the map: buttons and the scrubber on the first row, clock and speed on the second. */
+/*
+ * Video-player bar over the bottom of the map (the stage reaches the bottom; tracks-script.js keeps the insets and
+ * --replay-bar-h from its height). Right edge: clear of the settings drawer. Expanded: Play, clock and the toggle, then the
+ * rest, wrapping to 2 or 3 rows on a narrow map. Collapsed (.collapsed): shrinks to its content at the bottom left.
+ */
 .replay-bar {
-    width: 0; /* with min-width the bar follows the map's width instead of widening the pane */
-    min-width: 100%;
+    position: absolute;
+    left: 0;
+    right: var(--inset-right, 0px);
+    bottom: 0;
+    z-index: 25; /* above the zoom buttons and the scale bar's neighbours, below the drawer */
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.4rem 0;
+    gap: 0.4rem 0.8rem;
+    padding: 0.4rem 0.6rem;
+    background: rgb(255 255 255 / 88%);
+    border-top: 1px solid var(--fb-border, #dde1e8);
     scroll-margin-bottom: var(--stack-chrome); /* revealResult() stops it above the bottom nav */
+    transition: right 0.2s;
+}
+
+.replay-bar.collapsed {
+    right: auto;
+    border-right: 1px solid var(--fb-border, #dde1e8);
+    border-top-right-radius: 8px;
+}
+
+.replay-main,
+.replay-body {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.replay-body {
+    flex: 1 1 28rem;
+    min-width: 0;
 }
 
 .replay-bar .form-range {
@@ -72,37 +134,29 @@
     min-width: 0; /* a range input's intrinsic width would otherwise force a wrap */
 }
 
-/* Fills the first row after the three buttons, which pushes the clock and speed onto the second. */
 .replay-scrubber {
-    flex: 1 1 calc(100% - 8rem);
+    flex: 1 1 8rem;
 }
 
 .replay-speed {
-    flex: 1 1 6rem;
-}
-
-/* Touch only: on a fine pointer the two extra buttons would not fit the narrowest bar's two rows (J / L do the same). */
-.replay-skip {
-    display: none;
+    flex: 0 1 6rem;
 }
 
 #replayClock,
 #speedValue {
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
-/*
- * Touch: three rows of 2.75rem targets. Play, Stop, Reset, scrubber / -10 s, +10 s, clock / speed.
- * Height: 3 x 2.75rem + 2 x 0.4rem gaps + 2 x 0.4rem padding = 9.85rem.
- */
+.replay-bar.collapsed #replayBarToggle .bi {
+    transform: rotate(180deg); /* the chevron points up: expand */
+}
+
+/* Touch: 44 px targets; expanded the bar has two rows (Play, clock, toggle / Stop, Reset, scrubber, speed), the
+   speed readout shrinking before the scrubber does. */
 @media (pointer: coarse) {
     .tracks-wrapper {
-        --replay-bar-h: 9.85rem;
-    }
-
-    .replay-bar {
-        display: grid;
-        grid-template-columns: auto auto auto 1fr;
+        --rail-w: 56px;
     }
 
     .replay-bar .btn {
@@ -111,26 +165,23 @@
         touch-action: manipulation;
     }
 
-    .replay-bar .replay-skip {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
     .replay-bar .form-range {
         height: 2.75rem;
     }
 
-    #replayClock {
-        grid-column: span 2;
-    }
-
-    #speedValue {
-        grid-area: 3 / 1;
+    .replay-body {
+        flex: 1 1 100%;
     }
 
     .replay-speed {
-        grid-area: 3 / 2 / auto / -1;
+        flex: 0 1 4.5rem;
+    }
+
+    #speedValue {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }
 
@@ -164,12 +215,172 @@
     }
 }
 
-/* Same card as the chart's ship list on desktop. */
-.tracks-panel {
+/* Same card as the chart's ship list on desktop. Stacked: a bottom sheet, rail row on top, body below. */
+.tracks-drawer {
     background: var(--fb-surface, #ffffff);
     border: 1px solid var(--fb-border, #dde1e8);
     border-radius: 8px;
+}
+
+.tracks-panel {
+    overflow-x: hidden;
     overflow-y: auto;
+}
+
+/* Four icon buttons; in the stacked layout the Settings pill replaces the toggle, so it is hidden there. */
+.tracks-rail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+}
+
+.tracks-rail .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+}
+
+/* the spinner replaces the icon while loading */
+.tracks-rail .btn:has(.spinner-border:not(.d-none)) .bi {
+    display: none;
+}
+
+/* .print-section keeps its display rules (hidden on touch); the layout sits on the group inside it */
+.tracks-rail-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* After the base rules above: same specificity, so source order decides. */
+@media (min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine) {
+    .tracks-drawer {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .tracks-rail,
+    .tracks-rail-group {
+        flex-direction: column;
+    }
+
+    .tracks-rail {
+        flex: 0 0 var(--rail-w);
+        padding: 0.5rem 0;
+        border-right: 1px solid var(--fb-border, #dde1e8);
+    }
+}
+
+@media (pointer: coarse) {
+    .tracks-rail .btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+/* The sheet's own close button and the pill exist only in the stacked layout. */
+.settings-pill,
+.tracks-backdrop {
+    display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape), (min-width: 992px) and (pointer: fine) {
+    .tracks-rail #sheetCloseBtn {
+        display: none;
+    }
+}
+
+/* Stacked layout: the same drawer element as a modal bottom sheet (tracks-script.js sets the dialog attributes, inert and
+   focus). 1032 / 1031 are the levels of /chart's ship list sheet and backdrop: above the bottom nav (1030), and the
+   flatpickr calendar (appended to body, z-index 99999) stays above both. Closed: moved out of the screen and inert. */
+@media (max-width: 991.98px), (orientation: portrait) and (pointer: coarse) {
+    .tracks-wrapper .map-notices {
+        top: 3rem; /* below the pill */
+    }
+
+    .settings-pill {
+        display: block;
+    }
+
+    .tracks-drawer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1032;
+        display: flex;
+        flex-direction: column;
+        max-height: 70vh;
+        border: 0;
+        border-top: 1px solid var(--fb-border, #dde1e8);
+        border-radius: 12px 12px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        transition: transform 0.25s ease;
+    }
+
+    .tracks-drawer.closed {
+        transform: translateY(100%);
+    }
+
+    .tracks-rail {
+        flex: 0 0 auto;
+        border-bottom: 1px solid var(--fb-border, #dde1e8);
+    }
+
+    .tracks-rail #sheetCloseBtn {
+        margin-left: auto;
+    }
+
+    .tracks-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .tracks-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1031;
+        background: rgb(21 26 34 / 35%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+
+    .tracks-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.tracks-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0.75rem 1rem 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    background: var(--fb-surface, #ffffff);
+}
+
+@media (max-width: 991.98px), (orientation: portrait) and (pointer: coarse) {
+    .tracks-wrapper #drawerToggle {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tracks-drawer,
+    .tracks-wrapper .map-controls,
+    .tracks-backdrop,
+    .replay-bar {
+        transition: none;
+    }
 }
 
 .tracks-heading {
@@ -196,10 +407,11 @@
     padding-right: 0.5rem;
 }
 
-/* Scale bar, bottom left of the map pane like the chart's follow chip. */
+/* Scale bar, bottom left of the map pane like the chart's follow chip, above the replay bar (--replay-bar-h from
+   tracks-script.js, the bar's height). */
 .scale-bar {
     position: absolute;
-    bottom: 10px;
+    bottom: calc(10px + var(--replay-bar-h, 0px));
     left: 10px;
     z-index: 20;
     padding: 0.2rem 0.5rem;
@@ -221,6 +433,14 @@
 /* The message can hold several lines (result and silhouette period). */
 #tracksMessage {
     white-space: pre-line;
+}
+
+/* An empty live region must stay rendered (display:none would drop it from the accessibility tree and its first text would not be announced), so it only loses its box.
+   !important: the element's py-1 / px-2 / mb-1 utilities are !important and left a small blue blob on the map. */
+#tracksMessage:empty {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0;
 }
 
 /* Icons from the sprite in tracks.html. */
@@ -250,17 +470,17 @@
     border-radius: .5rem;
 }
 
-/* Data and Print actions pinned to the bottom of the scrolling panel (the settings scroll above them). */
+/* Data actions (Refresh, Clear, Remove frame) pinned to the bottom of the scrolling drawer body. */
 .tracks-actions {
     position: sticky;
     bottom: 0;
-    margin: 0 -1rem -1rem; /* reach the panel edges over the form padding */
+    margin: 0 -1rem -1rem; /* reach the drawer body's edges over the form padding */
     padding: 0.75rem 1rem 1rem;
     background: var(--fb-surface, #ffffff);
     border-top: 1px solid var(--fb-border, #dde1e8);
 }
 
-/* Slightly narrower buttons so the three Print actions share one row in the 400 px panel. */
+/* Slightly narrower buttons so the actions share one row in the 400 px drawer body. */
 .tracks-actions .btn {
     --bs-btn-padding-x: 0.5rem;
 }

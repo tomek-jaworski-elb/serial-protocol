@@ -256,3 +256,9 @@ Replaces the A4 map container, the drawn frame, the frame mode (and its `aria-pr
 | Map | Beside the panel it takes all the free width, like `/chart`; height and the opening view (whole lake) unchanged. The A4 ratio belongs to the print frame only. |
 | Print | Only with a print frame: the view no longer has the shape of the page. |
 | Print frame | The button (or F) places a ready A4 frame in the middle of the view, then it is moved and resized. Drawing it with the mouse would have left keyboard users without Print. |
+
+### Drawers (2026-12-18)
+
+Replaces the panel beside the map and the bar under it: the map fills the screen, the settings are a drawer with a 4-icon
+rail over its right edge (a bottom sheet on phones), the replay bar lies over its bottom and collapses. Decisions D1-D14,
+the review and the stages: [`tracks-drawers-plan.md`](tracks-drawers-plan.md).

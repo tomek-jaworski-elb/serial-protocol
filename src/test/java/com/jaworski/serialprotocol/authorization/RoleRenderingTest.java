@@ -52,7 +52,8 @@ class RoleRenderingTest {
   void anOperatorsTrackPageHasNoPrintSectionButKeepsWhatTheScriptNeeds() throws Exception {
     String html = page("/tracks", "op");
     assertThat(html).doesNotContain("id=\"pdfForm\"", "id=\"printBtn\"", "id=\"printFrameBtn\"", "id=\"removeFrameBtn\"");
-    assertThat(html).contains("id=\"clearBtn\"", "id=\"resetBtn\"", "id=\"drawHint\"", "id=\"replayScrubber\"");
+    assertThat(html).contains("id=\"clearBtn\"", "id=\"refreshBtn\"", "id=\"drawerToggle\"", "id=\"resetBtn\"", "id=\"drawHint\"", "id=\"replayScrubber\"");
+    assertThat(html).doesNotContain("print-section", "tracks-rail-group");
   }
 
   @Test
