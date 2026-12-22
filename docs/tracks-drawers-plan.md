@@ -1,7 +1,9 @@
 # /tracks: the map under drawers (plan, 2026-12-18)
 
-Status: **reviewed once** (UX, accessibility, feasibility; see "Review round 1" at the end, which overrides the sections
-above where they differ), nothing implemented. Background and sources: [`tracks-panel-hiding-research.md`](tracks-panel-hiding-research.md).
+Status: **implemented on branch `tracks-drawers`, uncommitted** (stages 1-6; see "Review round 1" at the end, which
+overrides the sections above where they differ). Left out: the browser pass (insets, toggling, focus, the state mix, the
+sizes of the prototype) is not done on this machine; P and B toggles of a closed phone sheet and the 1200 px / touch
+defaults are untested in a browser. Background and sources: [`tracks-panel-hiding-research.md`](tracks-panel-hiding-research.md).
 Mockups: a prototype (`D:\tmp\tracks-drawers\mock.js`, outside the repo) injected into the running page, screenshots in
 `D:\tmp\tracks-drawers\shots\` (D = desktop, T = tablet, M = phone). Builds on branch `tracks-wide-map` (the map fills the
 width beside the panel, Print needs a print frame).
@@ -180,3 +182,6 @@ not ready as written, the approach is sound. Verified in the code before adoptin
 | D9 | Touch screens: the replay bar **starts collapsed** (Play and the clock) and has **2 rows** when expanded; the -10 s / +10 s buttons go (J / L remain on keyboards). Overrides D7 for the bar on touch. |
 | D10 | Landscape tablets keep the side drawer, but it **starts closed below about 1200 px** wide; 44 px rail buttons. Overrides D7 there. |
 | D11 | Phones keep a **strip of about 3rem under the map** for scrolling the page with a finger; the map is that much lower. |
+| D12 | (2026-12-22, after the build) Phones: a Refresh that draws tracks **closes the sheet**; an empty or failed one leaves it open. Amends D6. |
+| D13 | (2026-12-22) The drawer starts closed below about 1200 px **only on touch screens**; a mouse window always starts with it open. Narrows D10. |
+| D14 | (2026-12-22) The collapsed replay bar counts as **no bottom inset** (it covers only the bottom-left corner beside the lake). |

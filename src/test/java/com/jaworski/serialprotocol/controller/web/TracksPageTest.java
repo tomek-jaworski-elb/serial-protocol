@@ -165,14 +165,92 @@ class TracksPageTest {
                 .containsPattern("new\\s+ResizeObserver\\([\\s\\S]*?\\)\\s*\\.observe\\(\\s*container\\s*\\)");
     }
 
-    /** Guard: beside the panel the map takes the free width; the A4 ratio belongs to the print frame only. */
+    /** Guard: the map takes the whole width (chart.css) and the settings drawer lies over its right, not beside it. */
     @Test
-    void theMapFillsTheWidthBesideThePanel() throws Exception {
+    void theMapFillsTheWidthAndTheDrawerLiesOverIt() throws Exception {
         String css = MarkupSupport.staticSource("css/tracks.css");
         assertThat(css).doesNotContainPattern("aspect-ratio:\\s*210")
-                .doesNotContain(".map-pane") // the width is chart.css's
-                .containsPattern("\\.tracks-panel\\s*\\{\\s*flex:\\s*0 0 400px");
+                .containsPattern("\\.tracks-drawer\\s*\\{\\s*position:\\s*absolute")
+                .containsPattern("\\.tracks-drawer\\.closed\\s*\\{\\s*transform:\\s*translateX\\(var\\(--drawer-w\\)\\)")
+                .containsPattern("--rail-w:\\s*48px").containsPattern("--drawer-w:\\s*400px")
+                .doesNotContainPattern("\\.tracks-panel\\s*\\{\\s*flex:\\s*0 0 400px");
         assertThat(MarkupSupport.staticSource("css/chart.css")).containsPattern("\\.map-pane\\s*\\{\\s*flex:\\s*1 1 auto");
+        assertThat(tracksHtml()).containsPattern("(?s)class=\"map-pane\">.*<aside class=\"tracks-drawer\"");
+    }
+
+    /** Guard: the rail is a nav of four icon buttons holding the page's only Refresh / Print frame / Print; the toggle is a disclosure. */
+    @Test
+    void theRailHoldsTheActionsAndTheToggleControlsTheDrawerBody() throws Exception {
+        String html = tracksHtml();
+        Matcher rail = Pattern.compile("(?s)<nav class=\"tracks-rail\" aria-label=\"Track actions\">(.*?)</nav>").matcher(html);
+        assertThat(rail.find()).as("rail").isTrue();
+        assertThat(rail.group(1)).contains("id=\"drawerToggle\"", "id=\"refreshBtn\"", "id=\"printFrameBtn\"", "id=\"printBtn\"")
+                .containsPattern("id=\"drawerToggle\"[^>]*aria-label=\"Settings\"")
+                .containsPattern("id=\"drawerToggle\"[^>]*aria-expanded=\"true\"[^>]*aria-controls=\"tracksDrawerBody\"")
+                .containsPattern("<div class=\"print-section\"[^>]*>\\s*<div class=\"tracks-rail-group\">")
+                .doesNotContain("role=\"toolbar\"");
+        assertThat(rail.group(1).split("<button", -1)).as("four icons and the sheet's close button").hasSize(6);
+        for (String id : new String[] {"drawerToggle", "refreshBtn", "printFrameBtn", "printBtn", "refreshDrawerBtn", "clearBtn", "removeFrameBtn"}) {
+            assertThat(html.split("id=\"" + id + "\"", -1)).as(id + " once").hasSize(2);
+        }
+        assertThat(html).contains("id=\"tracksDrawerBody\"", "Track settings</h2>");
+    }
+
+    /** Guard: a closed body is inert, the state is stored, P toggles, the stage is re-fitted by applyInsets, motion can be turned off. */
+    @Test
+    void theDrawerStateIsInertStoredAndHasAShortcutAndReducedMotion() throws Exception {
+        String script = MarkupSupport.staticSource("js/tracks-script.js");
+        assertThat(script).containsPattern("drawerBody\\.inert\\s*=")
+                .containsPattern("drawerToggle\\.setAttribute\\('aria-expanded'")
+                .containsPattern("speed:\\s*Number\\(speedSlider\\.value\\),\\s*drawerOpen")
+                .containsPattern("typeof saved\\.drawerOpen === 'boolean'")
+                .containsPattern("keys:\\s*\\['p', 'P'\\],\\s*label:\\s*'P'")
+                .containsPattern("wideLayout\\.addEventListener\\('change',\\s*syncDrawer\\)")
+                .containsPattern("--rail-w")
+                .containsPattern("exporting\\s*=\\s*true")
+                // D13: only a touch screen below 1200 px starts closed; D12: drawn tracks close the phone sheet
+                .containsPattern("!\\(coarsePointer\\.matches && window\\.innerWidth < DRAWER_OPEN_MIN_WIDTH\\)")
+                .containsPattern("if \\(sheetOpen && drewNow\\) setSheetOpen\\(false\\)")
+                .containsPattern("drewNow = showResult\\(")
+                .containsPattern("revealResult\\(false\\)")
+                // the page applies its insets: the expanded bar only (D14), the drawer only in the wide layout
+                .containsPattern("mapInsets\\s*=\\s*viewInsets\\(\\)")
+                .containsPattern("bottom:\\s*replayBarOpen \\? replayBar\\.offsetHeight : 0")
+                .containsPattern("wideLayout\\.matches \\? px\\('--rail-w'\\)")
+                // the device default is not stored as if the user chose it
+                .containsPattern("drawerOpen: drawerChosen \\? drawerOpen : undefined")
+                // P opens the sheet where the drawer toggle is hidden; the sheet mirrors the result for a screen reader
+                .containsPattern("wideLayout\\.matches \\? press\\(drawerToggle\\) : \\(setSheetOpen\\(true\\), true\\)")
+                .containsPattern("sheetStatus\\.textContent = sheetOpen \\? text : ''");
+        assertThat(script).as("saved state before initStage").containsPattern("(?m)^syncDrawer\\(\\);\\nsyncReplayBar\\(\\);\\ninitStage\\(\\);$");
+        assertThat(MarkupSupport.staticSource("css/tracks.css")).containsPattern(
+                "(?s)@media \\(prefers-reduced-motion: reduce\\)\\s*\\{\\s*\\.tracks-drawer[^}]*transition:\\s*none");
+    }
+
+    /** Guard: the map reaches the screen bottom (--header-h from JS, observed) and the message is a map notice. */
+    @Test
+    void theMapReachesTheBottomAndTheMessageIsAMapNotice() throws Exception {
+        String css = MarkupSupport.staticSource("css/tracks.css");
+        assertThat(css).containsPattern("100svh - var\\(--header-h, 3rem\\)\\);")
+                .doesNotContain("--replay-bar-h))")
+                .doesNotContain("85svh").doesNotContain("85vh")
+                .containsPattern("#tracksMessage:empty\\s*\\{\\s*margin:\\s*0 !important;\\s*padding:\\s*0 !important;\\s*border:\\s*0;\\s*\\}")
+                .containsPattern("#tracksMessage\\s*\\{\\s*white-space:\\s*pre-line");
+        assertThat(MarkupSupport.staticSource("js/tracks-script.js"))
+                .containsPattern("setProperty\\('--header-h',\\s*pageHeader\\.offsetHeight")
+                .containsPattern("new ResizeObserver\\(setHeaderHeight\\)\\.observe\\(pageHeader\\)");
+        assertThat(tracksHtml()).containsPattern(
+                "(?s)class=\"map-notices\">\\s*<!--[^>]*-->\\s*<div id=\"tracksMessage\"[^>]*role=\"status\"");
+    }
+
+    /** Guard: insets are one global read by both map functions (the drag bound calls clampToMap too); /chart never sets it. */
+    @Test
+    void theMapInsetsAreOneGlobalThatChartNeverSets() throws Exception {
+        String map = MarkupSupport.staticSource("js/common/map-image.js");
+        assertThat(map).containsPattern("let\\s+mapInsets\\s*=\\s*\\{right:\\s*0,\\s*bottom:\\s*0\\}")
+                .containsPattern("function wholeMapScale\\([^)]*\\)\\s*\\{[^}]*mapInsets\\.right[^}]*mapInsets\\.bottom")
+                .containsPattern("function clampToMap\\([^)]*\\)\\s*\\{[\\s\\S]*?mapInsets\\.right[\\s\\S]*?mapInsets\\.bottom");
+        assertThat(MarkupSupport.staticSource("js/chart-script.js")).doesNotContainPattern("mapInsets\\s*(=[^=]|\\.\\w+\\s*=[^=])");
     }
 
     /** Owner's decision: only a print frame is printed, so Print waits for one and the page says so. */
@@ -196,17 +274,59 @@ class TracksPageTest {
         assertThat(script).containsPattern("const\\s+press\\s*=[^\\n]*getClientRects\\(\\)");
         int start = script.indexOf("async function refresh");
         assertThat(start).as("refresh").isNotNegative();
-        assertThat(script.substring(start, script.indexOf("\n}", start))).contains("revealResult()");
+        assertThat(script.substring(start, script.indexOf("\n}", start))).contains("revealResult(drewNow)");
         assertThat(MarkupSupport.staticSource("css/tracks.css")).containsPattern("scroll-margin-bottom:\\s*var\\(--stack-chrome\\)");
         assertThat(script).containsPattern("e\\.pointerId\\s*!==\\s*scrubPointer")
                 .containsPattern("if\\s*\\(\\s*scrubPointer\\s*!==\\s*null\\s*\\)\\s*return")
                 .containsPattern("wasPlaying\\s*&&\\s*clockT\\s*<\\s*replayEnd");
     }
 
+    /** Guard: the replay bar is a collapsible overlay; the skip buttons are gone (J / L remain), S and Esc act directly. */
     @Test
-    void theSkipButtonsAreRendered() throws Exception {
-        assertThat(tracksHtml()).containsPattern("id=\"backBtn\"[^>]*>\\s*-10 s\\s*<")
-                .containsPattern("id=\"forwardBtn\"[^>]*>\\s*\\+10 s\\s*<");
+    void theReplayBarCollapsesAndTheKeysDoNotNeedItsButtons() throws Exception {
+        assertThat(tracksHtml()).containsPattern("id=\"replayBarToggle\"[^>]*data-keys=\"B\"[^>]*aria-expanded=\"true\"[^>]*aria-controls=\"replayBarBody\"")
+                .contains("id=\"replayBarBody\"")
+                .doesNotContain("id=\"backBtn\"").doesNotContain("id=\"forwardBtn\"")
+                .containsPattern("id=\"replayClock\"[^>]*aria-live=\"off\"");
+        String script = MarkupSupport.staticSource("js/tracks-script.js");
+        assertThat(script).containsPattern("keys:\\s*\\['b', 'B'\\],\\s*label:\\s*'B'")
+                .containsPattern("speed:\\s*Number\\(speedSlider\\.value\\),\\s*drawerOpen: drawerChosen \\? drawerOpen : undefined,\\s*replayBarOpen")
+                .containsPattern("typeof saved\\.replayBarOpen === 'boolean' \\? saved\\.replayBarOpen : !coarsePointer\\.matches")
+                .containsPattern("new ResizeObserver\\([^;]*replayBar\\.offsetHeight")
+                .containsPattern("run:\\s*stopReplay\\}").containsPattern("run:\\s*resetByKey\\}")
+                .doesNotContain("press(stopBtn)").doesNotContain("press(resetBtn)")
+                .doesNotContain("backBtn").doesNotContain("forwardBtn");
+        assertThat(MarkupSupport.staticSource("css/tracks.css"))
+                .containsPattern("(?s)\\.replay-bar\\s*\\{\\s*position:\\s*absolute;\\s*left:\\s*0;\\s*right:\\s*var\\(--inset-right, 0px\\);\\s*bottom:\\s*0;")
+                .containsPattern("(?s)@media \\(prefers-reduced-motion: reduce\\)[^@]*\\.replay-bar\\s*\\{\\s*transition:\\s*none")
+                .doesNotContain("replay-skip");
+    }
+
+    /** Guard: the stacked layout's drawer is a modal bottom sheet opened by a pill; the page behind it is inert. */
+    @Test
+    void thePhoneSheetIsAModalDialogOpenedByThePill() throws Exception {
+        String html = tracksHtml();
+        assertThat(html).containsPattern("id=\"settingsPill\"[^>]*aria-controls=\"tracksDrawer\"[^>]*aria-expanded=\"false\"")
+                .containsPattern("<aside class=\"tracks-drawer\" id=\"tracksDrawer\"")
+                .containsPattern("id=\"sheetCloseBtn\"[^>]*aria-label=\"Close settings\"")
+                .contains("id=\"tracksTitle\"", "id=\"tracksBackdrop\"");
+        for (String id : new String[] {"settingsPill", "sheetCloseBtn", "tracksBackdrop", "tracksTitle", "tracksDrawer"}) {
+            assertThat(html.split("id=\"" + id + "\"", -1)).as(id + " once").hasSize(2);
+        }
+        String script = MarkupSupport.staticSource("js/tracks-script.js");
+        assertThat(script).containsPattern("setAttribute\\('role', 'dialog'\\)")
+                .containsPattern("setAttribute\\('aria-modal', 'true'\\)")
+                .containsPattern("setAttribute\\('aria-labelledby', 'tracksTitle'\\)")
+                .containsPattern("mapBox\\.inert\\s*=\\s*sheetOpen").containsPattern("pageHeader\\.inert\\s*=\\s*sheetOpen")
+                .containsPattern("drawer\\.inert\\s*=\\s*!wide && !sheetOpen")
+                .containsPattern("if \\(wide\\) sheetOpen = false")
+                .containsPattern("addEventListener\\('keydown', onSheetEscape, true\\)")
+                .containsPattern("!btn\\.closest\\('\\[inert\\]'\\)")
+                .doesNotContainPattern("JSON\\.stringify\\(\\{[^}]*sheetOpen"); // never stored
+        String css = MarkupSupport.staticSource("css/tracks.css");
+        assertThat(css).containsPattern("\\.tracks-drawer\\.closed\\s*\\{\\s*transform:\\s*translateY\\(100%\\)")
+                .containsPattern("max-height:\\s*70vh")
+                .containsPattern("(?s)@media \\(prefers-reduced-motion: reduce\\)[^@]*\\.tracks-backdrop,\\s*\\.replay-bar\\s*\\{\\s*transition:\\s*none");
     }
 
     /** Guard: the script and the stylesheet must agree on when the panel sits beside the map. */

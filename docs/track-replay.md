@@ -67,9 +67,26 @@ track lines in the range that did not parse — non-zero means the log format ch
 
 ## Page behaviour
 
-- Beside the panel (400 px) the map takes all the free width; its height is 85 % of the viewport less
-  the replay bar. It opens with the whole lake, which is narrower than the pane, so the sides show only land (ENC) or
-  white (map image) until you zoom in.
+- The map fills the screen under the drawers (plan: [`tracks-drawers-plan.md`](tracks-drawers-plan.md)): the whole width,
+  and the height down to the bottom of the viewport (`100svh` less the header, whose height `--header-h` is measured
+  and observed in JS). The footer comes after a scroll. It opens with the whole lake, fitted into the part the drawer
+  and the bar do not cover (`mapInsets` in `common/map-image.js`, set only by this page, never by `/chart`), so the sides
+  show only land (ENC) or white (map image) until you zoom in.
+- **Settings drawer** (wide layout): a 400 px body plus a 48 px rail at the right edge, lying over the map. The rail is a
+  `<nav aria-label="Track actions">` of four icon buttons: Settings (toggle, `aria-expanded`, **P**), Refresh, Print
+  frame and Print (the Print group only for USER). The open drawer has a labelled Refresh (`refreshDrawerBtn`, same
+  handler), Clear and Remove frame. A closed body is `inert`. Open or closed is remembered (`drawerOpen`); both start open
+  on the first visit, but touch screens below about 1200 px wide (landscape tablets) start closed; a mouse window never does. Opening or closing it does not resize the
+  stage: `applyInsets()` re-fits a whole-map view and re-clamps a zoomed one.
+- **Replay bar** lies over the bottom of the map and collapses to Play and the clock (**B**, remembered as
+  `replayBarOpen`; on touch it starts collapsed and has two rows when expanded; the -10 s / +10 s buttons exist
+  nowhere, J / L remain). While it is collapsed S and Esc call stop / reset directly. Only the expanded bar counts as
+  covered (`mapInsets.bottom` = its height); collapsed it is 0, because it then covers only the bottom-left corner beside
+  the narrow lake, and the scale bar clears it through `--replay-bar-h`.
+- **Stacked layout** (phones, portrait tablets): the drawer becomes a bottom sheet opened by the "Settings" pill, a modal
+  dialog while open (page behind it `inert`, closed by its button, the backdrop or Esc, never
+  remembered). One exception (owner, 2026-12-22): a Refresh that draws tracks closes it, or it would hide them; after an
+  empty or failed Refresh it stays open. A strip of about 3 rem under the map is left for scrolling the page with a finger.
 - **Print frame** (F) puts an A4-portrait frame in the middle of the current view, 80 % of its height at most; pressing it
   again replaces the frame, so it also brings back one that was left off screen. Drag the frame to move it, its corners to
   resize it (ratio locked); a drag outside it moves the map. Print needs both a frame and a drawing.
@@ -82,10 +99,11 @@ track lines in the range that did not parse — non-zero means the log format ch
 - The stage follows `.canvas-container` through a `ResizeObserver`, not `window` `resize`. After a resize or rotation
   the whole-map view stays the whole map; a zoomed view keeps its centre (clamped to the new minimum zoom, so a
   rotation to a smaller map can end as the whole map).
-- On the stacked layout the panel is below the map, so Refresh scrolls its result into view (`revealResult()`): after
-  a plain result the replay bar, stopped just above the bottom nav (`scroll-margin-bottom`); after a warning or error
-  the message above the map.
-- Remembered in `localStorage`: ships, period, toggles, gap, replay speed. Range, frame, zoom and position start fresh.
+- The result message (`#tracksMessage`) is a map notice (`role="status"`, errors `role="alert"`). While the range is
+  invalid the rail's Refresh carries the reason in its `title`, because `#rangeError` sits in the drawer (a disabled
+  button shows no tooltip to a mouse, so only a screen reader gets it; the range is edited with the drawer open).
+- Remembered in `localStorage`: ships, period, toggles, gap, replay speed, the replay bar and (once toggled)
+  the drawer. Range, frame, zoom and position start fresh.
 - Print: ~300 dpi JPEG of the area, line about 0.3 mm, dot about 0.8 mm, label about 2 mm; header with
   range and zone, colour legend and scale bar in full-scale nautical miles (`widthNm`: the area width in Nm of the 1:24 chart). Opens in a new tab.
 - With an ENC chart (`chart.enc.file`), the size of the printed area decides which details are on the page: a whole-lake print
@@ -98,8 +116,9 @@ track lines in the range that did not parse — non-zero means the log format ch
 
 ## Buttons
 
-Panel sections *Data* (Refresh primary, Clear outline-danger) and *Print*, default-size Bootstrap buttons with Bootstrap
-Icons (MIT) from an inline SVG sprite in `tracks.html`; the replay buttons sit in the bar under the map. Disabled panel buttons are slightly faded with
+Drawer sections *Data* (Refresh primary, Clear outline-danger) and *Print*, default-size Bootstrap buttons with Bootstrap
+Icons (MIT) from an inline SVG sprite in `tracks.html`; the rail repeats Refresh, Print frame and Print as icons; the
+replay buttons sit in the bar over the map. Disabled panel buttons are slightly faded with
 a dashed outline, and a hint says what to do while nothing is drawn. `#pdfForm` sits right after the header: its
 CSRF token creates the session, which fails once the response buffer (8 KB) is committed, so nothing large may come before it.
 
@@ -131,7 +150,7 @@ selects, the Flatpickr calendar and the dialog are ignored. Single-character key
   longer than the gap field); the tracks and the static silhouettes are hidden (owner's decision, 2026-11-12).
   Only `replayLayer` is repainted per frame.
 - Play/Pause toggles, Stop rewinds (overlay stays), Reset removes the overlay, the scrubber seeks (also while playing).
-  On touch devices the bar adds **-10 s** / **+10 s** buttons (the J / L keys do the same on a keyboard), and the replay
+  The J / L keys skip 10 s back / forward on a keyboard (no buttons: D9 of the drawers plan), and on touch the replay
   pauses while the scrubber is held and resumes on release if it was playing; only the finger that grabbed the
   scrubber ends the drag, so a second finger lifting elsewhere does not resume it, and a second finger on the scrubber
   does not take the drag over. Released at the very end, the replay stays there instead of restarting.
@@ -152,10 +171,10 @@ selects, the Flatpickr calendar and the dialog are ignored. Single-character key
 - 24 h of six ships is about 500 k points; panning that in software rendering is about 10 fps.
 - Time labels overlap when zoomed out.
 - Landscape phone: the map is small (the stacked canvas has a 10 rem floor) and map plus bar fill the whole screen
-  above the bottom nav, so the message above the map is scrolled off after Refresh.
+  above the bottom nav, so the sheet's message can be scrolled off after Refresh.
 - Notch / safe area in landscape: [niezweryfikowane].
 - Performance of a 24 h range (about 500 k points) on phones is not measured.
-- A portrait window of 992 px or more with a mouse keeps the side panel (the rule is `pointer: fine`), while `/chart`
+- A portrait window of 992 px or more with a mouse keeps the wide layout (the rule is `pointer: fine`), while `/chart`
   has no orientation rule.
 - System text scaling (large fonts) is not accounted for in the bar's fixed 44 px rows.
 - The map raster is 2666 x 4000, so the background softens on a small print frame. An ENC chart stays sharp.
@@ -168,10 +187,10 @@ every time on the page and in the PDF is in the display zone (`tracks.display-zo
 
 - **Gestures:** one finger drags, two fingers pinch (`bindStagePinch()` in `static/js/common/stage-pinch.js`, shared
   with `/chart`), and the zoom buttons work as on desktop.
-- **Layout rule (S):** the panel sits beside the map when `(min-width: 992px) and (orientation: landscape)` or
+- **Layout rule (S):** the drawer lies over the map's right edge when `(min-width: 992px) and (orientation: landscape)` or
   `(min-width: 992px) and (pointer: fine)` matches (`wideLayout` in `tracks-script.js`, literally the same query as
-  in `tracks.css`); otherwise it is stacked under the map, which takes the full width, with the bar and the page strip
-  below it left free for scrolling.
+  in `tracks.css`); otherwise the drawer is a bottom sheet over the map, which takes the full width, with a strip of
+  about 3 rem under it left free for scrolling the page.
 - **Touch controls:** replay buttons and the scrubber are 44 px high, form fields are 16 px (iOS does not zoom into
   them) and From / To stack because a 16 px date with seconds does not fit half the panel, the Keyboard shortcuts
   button stays visible everywhere.
@@ -251,14 +270,16 @@ Verified in Chromium emulation (headless Chrome 157, synthetic data: two ships, 
 
 - Tracks draw after Refresh; the only console message is the unrelated `/favicon.ico` 404.
 - No horizontal page overflow; the replay bar is inside the viewport; the panel is beside the map exactly when
-  `wideLayout` matches. The map takes the width left by the 400 px panel (573 px at 1000x1100).
-- Touch: 44 px replay buttons, 16 px fields, Print hidden; on a mouse 14 px fields, Print visible, -10 s / +10 s hidden.
+  `wideLayout` matches. (Measured on the earlier side-panel layout: the map took the width left by the 400 px
+  panel, 573 px at 1000x1100. Now the map takes the full width and the drawer lies over it.)
+- Touch: 44 px replay buttons, 16 px fields, Print hidden; on a mouse 14 px fields, Print visible (measured on the earlier layout, which had -10 s / +10 s on touch).
 - Pinch out and back in returns to the same scale; scrubbing pauses the replay, moves the scrubber without changing
   the URL and resumes on release.
 - Rotation: the whole map stays the whole map; a zoomed view keeps its scale and centre (0 px shift); 844x390 to
   390x844 below the new minimum zoom becomes the whole map (expected clamp).
-- After Refresh the whole replay bar sits above the bottom nav (`revealResult()` + `scroll-margin-bottom`), landscape
-  phones included (844x390, 667x375: map 160 px, bar ending at the nav's top edge).
+- Stacked layout (below `wideLayout`): after a plain Refresh `revealResult()` scrolls the replay bar to just above the
+  bottom nav (`scroll-margin-bottom`), otherwise the message into view. Measured on the earlier layout (844x390,
+  667x375: map 160 px, bar ending at the nav's top edge); not re-measured with the drawers.
 - A `pointerup` from another pointer during a scrub keeps the replay paused; the scrubbing finger's release resumes it.
   A second `pointerdown` on the scrubber does not take the drag over; a scrub released at the end stays there, paused.
 - From / To show the whole `dd/MM/yyyy HH:mm:ss` on touch at 320-412 px and on landscape tablets (stacked, 16 px);
@@ -270,15 +291,15 @@ Over; the Android keyboard; 44 px targets and the scrub feel.
 
 ### Owner checklist: phone and tablet
 
-1. iPhone Safari, portrait: open `/tracks`, draw the last hour. Pass: the map fills the width, the replay bar is fully
-   visible above the bottom nav, no sideways scroll.
+1. iPhone Safari, portrait: open `/tracks`, draw the last hour. Pass: the map fills the width, the replay bar lies over the
+   bottom of the map above the bottom nav, no sideways scroll.
 2. Rotate to landscape and back with the whole map and then zoomed. Pass: no dead strip, no clipped map, the view
    keeps its centre (or the whole map).
 3. Drag with one finger and pinch with two on the map, then scroll the page from the strip below it. Pass: no jump
    at the start of a pinch, the page scrolls.
 4. Hold and drag the scrubber while playing. Pass: the replay pauses, follows the finger, resumes on release.
 5. Tap each date field and the Flatpickr calendar time inputs. Pass: Safari does not zoom the page.
-6. iPad: portrait stacked, landscape side-by-side; try Split View. Pass: the layout follows rule S, no overlap.
+6. iPad: portrait with the Settings sheet, landscape with the side drawer (closed below ~1200 px); try Split View. Pass: the layout follows rule S, no overlap.
 7. Android Chrome: open the keyboard in a field. Pass: the field stays visible and the layout recovers on close.
-8. Check Print and Print frame are not shown, `-10 s` / `+10 s` work, targets are easy to hit.
+8. Check Print and Print frame are not shown, the collapsed replay bar expands to two rows, targets are easy to hit.
 
