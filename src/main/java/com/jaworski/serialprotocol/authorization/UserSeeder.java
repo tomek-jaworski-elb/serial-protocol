@@ -45,10 +45,22 @@ public class UserSeeder {
     String adminRole = SecurityRoles.ROLE_ADMIN.getName();
     String userName = resources.getServerUser();
     String adminName = resources.getServerAdminUser();
+    String userPassword = resources.getServerPassword();
+    String adminPassword = resources.getServerAdminPassword();
     repository.saveAll(List.of(
-        account(userName, resources.getServerPassword(), userRole),
-        account(adminName, resources.getServerAdminPassword(), adminRole)));
+        account(userName, userPassword, userRole),
+        account(adminName, adminPassword, adminRole)));
     LOG.warn("Created the initial accounts '{}' and '{}'; change their passwords", userName, adminName);
+    warnIfGuessable(userName, userPassword, "SERVER_PASSWORD");
+    warnIfGuessable(adminName, adminPassword, "SERVER_ADMIN_PASSWORD");
+  }
+
+  /** Warns when the password is blank or equals the account name (the defaults); never logs the password itself. */
+  private static void warnIfGuessable(String username, String rawPassword, String variable) {
+    if (rawPassword == null || rawPassword.isBlank() || rawPassword.equals(username)) {
+      LOG.warn("Account '{}' was created with a default or empty password; set the {} environment variable before"
+          + " start", username, variable);
+    }
   }
 
   private UserAccount account(String username, String rawPassword, String roles) {
