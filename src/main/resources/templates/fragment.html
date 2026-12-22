@@ -201,12 +201,13 @@
     <li sec:authorize="hasRole('USER')">
         <a class="dropdown-item" th:classappend="${name == 'instructor-service'} ? 'active'" th:href="@{/instructor-service}">Instructors</a>
     </li>
-    <li sec:authorize="hasRole('USER')"><hr class="dropdown-divider"/></li>
-    <li sec:authorize="hasRole('USER')">
+    <!--/* Inverse of web.ui.extended: shown unless exactly 'false' (standalone), so an absent key keeps them. */-->
+    <li sec:authorize="hasRole('USER')" th:unless="${@environment.getProperty('web.ui.sync-and-users') == 'false'}"><hr class="dropdown-divider"/></li>
+    <li sec:authorize="hasRole('USER')" th:unless="${@environment.getProperty('web.ui.sync-and-users') == 'false'}">
         <a class="dropdown-item" th:classappend="${name == 'sync'} ? 'active'" th:href="@{/sync}">Sync</a>
     </li>
-    <li sec:authorize="hasRole('ADMIN')"><hr class="dropdown-divider"/></li>
-    <li sec:authorize="hasRole('ADMIN')">
+    <li sec:authorize="hasRole('ADMIN')" th:unless="${@environment.getProperty('web.ui.sync-and-users') == 'false'}"><hr class="dropdown-divider"/></li>
+    <li sec:authorize="hasRole('ADMIN')" th:unless="${@environment.getProperty('web.ui.sync-and-users') == 'false'}">
         <a class="dropdown-item" th:classappend="${name == 'admin-users'} ? 'active'" th:href="@{/admin/users}">Users</a>
     </li>
 </th:block>
