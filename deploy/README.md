@@ -18,7 +18,9 @@ The script asks for the server, ssh port, user and folder, unless given as optio
 
 1. The client builds `target/serial-protocol-<version>.jar` (`--skip-build` uses the existing one). It packs
    the jar, `Dockerfile`, `docker-compose.yml`, `cert/server.p12`, the migration file names and `deploy-remote.sh`,
-   and streams the archive over one ssh connection into `DIR/.incoming-<tag>`.
+   and streams the archive over one ssh connection into `DIR/.incoming-<tag>`. The uploaded `Dockerfile` carries
+   the commit the jar was built from (`-dirty` = with uncommitted changes); it becomes the image label
+   `org.opencontainers.image.revision`, the same value as in the page footer.
 2. The server runs the rest **detached from the ssh session**. A dropped connection does not stop it, and
    `--attach` shows its log again. The steps:
    - It refuses a non-empty folder that no deploy created. Then it takes a lock (`DIR/.lock`) and runs the prechecks:
@@ -97,7 +99,7 @@ Steps on each server, once:
 - The ssh user can create `DIR` (e.g. `sudo install -d -o <user> /opt/serial-protocol` once).
 - Password login is enabled in `sshd` (`PasswordAuthentication yes` or keyboard-interactive).
 
-The client needs JDK 25 (for the Maven build), plus `ssh` and `tar`. Windows 11 has both built in.
+The client needs JDK 25 (for the Maven build), plus `ssh` and `tar`; Windows 11 has both built in. `deploy.sh` also needs `unzip`: without it the commit label is `unknown`.
 
 The first connection stores the server's host key in `deploy/.known_hosts` (gitignored). A changed key aborts the run.
 
@@ -130,6 +132,7 @@ Running `--rollback` again switches back to the newer image, because each rollba
 - After a deploy that ran a migration there is no automatic rollback. Recovery is the manual restore above.
 - The `mariadb` container is never recreated or upgraded by a deploy. Its passwords stay as they are in
   `docker-compose.yml`; the loopback-only `3306` needs the manual recreate described under Hardening.
+- The commit label was not yet deployed to a real server, and its `deploy.ps1` part has never run (CI only parses it).
 - Hardening is exercised only by the CI smoke test (read-only root, writable volumes, exec `/tmp`, jSerialComm
   loaded, access log location). Not tested on a real server or with real serial hardware: a read-only root with
   `privileged` and `/dev:/dev`, the `no-new-privileges` entrypoint (root `setpriv` to `aisuser`), a 2 GB sync

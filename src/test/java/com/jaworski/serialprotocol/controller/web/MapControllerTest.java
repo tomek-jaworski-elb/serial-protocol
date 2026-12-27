@@ -51,6 +51,12 @@ class MapControllerTest {
     }
 
     @Test
+    void test_FooterShowsTheCommitOfTheBuild() throws Exception {
+        this.mockMvc.perform(get("/terminal"))
+                .andExpect(content().string(containsString("Commit: abc1234-dirty")));
+    }
+
+    @Test
     void test_IndexEndpoint() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
