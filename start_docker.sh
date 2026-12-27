@@ -25,7 +25,11 @@ done
 echo "Using target/serial-protocol-$version.jar built $(date -r "target/serial-protocol-$version.jar" '+%Y-%m-%d %H:%M')"
 
 echo "Building the image (the running stack keeps serving)..."
-docker compose build server || die "image build failed; nothing was stopped."
+# From the jar, not from git: the jar may be older than the checkout.
+commit=$(unzip -p "target/serial-protocol-$version.jar" BOOT-INF/classes/application.properties 2>/dev/null | tr -d '\r' |
+    sed -n 's/^application\.commit=\([0-9a-f]\{7,40\}\(-dirty\)\{0,1\}\)$/\1/p')
+[ -n "$commit" ] || echo "WARNING: no commit hash readable from the jar (is unzip installed?); the image label will be 'unknown'" >&2
+docker compose build --build-arg "GIT_COMMIT=${commit:-unknown}" server || die "image build failed; nothing was stopped."
 
 # Remove the app container by name too, in case it was started outside this compose project.
 if [ -n "$(docker ps -aq -f name="^${container_name}\$")" ]; then

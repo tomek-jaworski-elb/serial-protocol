@@ -50,6 +50,10 @@ RUN printf '%s\n' \
     > /usr/local/bin/entrypoint.sh && \
     chmod 755 /usr/local/bin/entrypoint.sh
 
+# Commit the jar was built from. start_docker.sh, CI and the deploy clients set it; last, to keep the layer cache.
+ARG GIT_COMMIT=unknown
+LABEL org.opencontainers.image.revision=$GIT_COMMIT
+
 EXPOSE 443 8081
 
 ENTRYPOINT ["entrypoint.sh"]

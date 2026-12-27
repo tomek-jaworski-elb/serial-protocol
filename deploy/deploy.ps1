@@ -167,6 +167,15 @@ try {
         ForEach-Object { $_.Substring('BOOT-INF/classes/db/migration/'.Length) })
     if ($LASTEXITCODE -ne 0 -or $migrations.Count -eq 0) { Fail "no Flyway migrations found in $($jars[0].Name)" }
     [System.IO.File]::WriteAllText("$stage\MIGRATIONS", (($migrations -join "`n") + "`n"), $utf8)
+    # The server has no git: the commit of the jar goes up as the default of ARG GIT_COMMIT.
+    $commit = 'unknown'
+    foreach ($line in @(& $tar -xOf $jars[0].FullName 'BOOT-INF/classes/application.properties')) {
+        if ($line -cmatch '^application\.commit=([0-9a-f]{7,40}(-dirty)?)\s*$') { $commit = $Matches[1] }
+    }
+    if ($commit -eq 'unknown') { Write-Warning "no commit hash readable from the jar; the image label will be 'unknown'" }
+    $dockerfile = "$stage\build\Dockerfile"
+    $text = [System.IO.File]::ReadAllText($dockerfile) -creplace '(?m)^ARG GIT_COMMIT=.*$', "ARG GIT_COMMIT=$commit"
+    [System.IO.File]::WriteAllText($dockerfile, $text, $utf8)
     & $tar -czf $archive -C $stage .
     if ($LASTEXITCODE -ne 0) { Fail 'tar failed' }
 

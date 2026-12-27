@@ -15,9 +15,8 @@
     <description>Simple AIS</description>
     <properties>
         <argLine></argLine>
-        <revision>${timestamp}</revision>
-        <timestamp>${maven.build.timestamp}</timestamp>
-        <maven.build.timestamp.format>dd-MM-yyyy hh:mm</maven.build.timestamp.format>
+        <!-- fallback when the profile no-git-directory is active; git-commit-id-maven-plugin overwrites it -->
+        <git.commit.id.describe>unknown</git.commit.id.describe>
         <java.version>25</java.version>
         <jSerialComm.version>2.11.4</jSerialComm.version>
         <commons-collections4.version>4.6.0</commons-collections4.version>
@@ -237,6 +236,17 @@
                 </configuration>
             </plugin>
             <plugin>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <configuration>
+                    <generateGitPropertiesFile>false</generateGitPropertiesFile>
+                    <gitDescribe>
+                        <!-- matches no tag, so describe is always "hash" or "hash-dirty"; the scripts parse that form -->
+                        <match>ignore-all-tags</match>
+                    </gitDescribe>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
                 <executions>
@@ -248,8 +258,9 @@
                         </goals>
                         <configuration>
                             <name>timestamp</name>
-                            <pattern>dd-MM-yyyy hh:mm</pattern>
+                            <pattern>dd-MM-yyyy HH:mm</pattern>
                             <locale>pl_PL</locale>
+                            <timeZone>Europe/Warsaw</timeZone>
                         </configuration>
                     </execution>
                 </executions>
@@ -263,5 +274,20 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- No .git, or a linked worktree (.git is a file), where the plugin would stamp the main checkout's commit. -->
+            <id>no-git-directory</id>
+            <activation>
+                <file>
+                    <missing>${basedir}/.git/HEAD</missing>
+                </file>
+            </activation>
+            <properties>
+                <maven.gitcommitid.skip>true</maven.gitcommitid.skip>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

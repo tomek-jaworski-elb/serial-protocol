@@ -113,7 +113,10 @@ jobs:
           fi
 
       - name: Build and start containers
-        run: docker compose -f docker-compose.ci.yml up -d --build
+        run: |
+          commit=$(unzip -p target/serial-protocol-*.jar BOOT-INF/classes/application.properties | sed -n 's/^application\.commit=//p')
+          docker compose -f docker-compose.ci.yml build --build-arg "GIT_COMMIT=$commit"
+          docker compose -f docker-compose.ci.yml up -d
 
       - name: Wait for application container to become healthy
         run: |
@@ -138,6 +141,9 @@ jobs:
         run: |
           c=serial-protocol-ci
           fail() { echo "FAIL: $*"; exit 1; }
+          # A clean checkout: exactly the short hash, neither "unknown" nor "-dirty".
+          label=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' $c)
+          [ "$label" = "$(git rev-parse HEAD | cut -c1-${#label})" ] && [ "${#label}" -ge 7 ] || fail "revision label '$label' is not the checked-out commit"
           [ "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' $c)" = true ] || fail "root filesystem is not read-only"
           docker exec -u aisuser $c touch /app/probe 2>/dev/null && fail "aisuser can write to /app"
           for d in /app/logs /app/sync-backups /app/sync-work; do

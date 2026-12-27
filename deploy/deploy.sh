@@ -126,7 +126,11 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/build/target" "$stage/build/cert"
-tr -d '\r' < Dockerfile > "$stage/build/Dockerfile"
+# The server has no git: the commit of the jar goes up as the default of ARG GIT_COMMIT.
+commit=$(unzip -p "${jars[0]}" BOOT-INF/classes/application.properties 2>/dev/null | tr -d '\r' |
+    sed -n 's/^application\.commit=\([0-9a-f]\{7,40\}\(-dirty\)\{0,1\}\)$/\1/p') || true
+[[ -n $commit ]] || echo "WARNING: no commit hash readable from the jar (is unzip installed?); the image label will be 'unknown'" >&2
+tr -d '\r' < Dockerfile | sed "s/^ARG GIT_COMMIT=.*/ARG GIT_COMMIT=${commit:-unknown}/" > "$stage/build/Dockerfile"
 cp "${jars[0]}" "$stage/build/target/"
 [[ -f cert/server.p12 ]] && cp cert/server.p12 "$stage/build/cert/"
 tr -d '\r' < docker-compose.yml > "$stage/docker-compose.yml"
