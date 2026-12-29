@@ -224,17 +224,17 @@ let printLayer = null;
 let printFrame = null;       // Konva.Rect in map coordinates, or null
 let frameTransformer = null;
 const FRAME_VIEW_SHARE = 0.8; // of the view, so the handles stay in reach
-// The Print section is rendered only for USER and up: these three are null for an operator.
+// The Print section is rendered only for USER and up: these two are null for an operator.
 const printBtn = document.getElementById('printBtn');
 const printFrameBtn = document.getElementById('printFrameBtn');
-const removeFrameBtn = document.getElementById('removeFrameBtn');
 let exporting = false; // the ~0.4 s print export: placing a frame meanwhile must not re-enable Print
 
 // Only a print frame is printed: the map on the page has no paper format.
 function updatePrintButtons() {
     if (!printBtn) return;
     printBtn.disabled = loading || !drawn || !printFrame || exporting;
-    removeFrameBtn.disabled = !printFrame;
+    printFrameBtn.classList.toggle('active', !!printFrame);
+    printFrameBtn.setAttribute('aria-pressed', !!printFrame);
 }
 
 function removeFrame() {
@@ -244,9 +244,8 @@ function removeFrame() {
     updatePrintButtons();
 }
 
-// An A4-portrait frame in the middle of the current view, replacing an earlier one; the user then moves and resizes it.
+// An A4-portrait frame in the middle of the current view; the user then moves and resizes it.
 function placeFrame() {
-    removeFrame();
     const scale = konvaStage.scaleX();
     const box = uncoveredBox();
     const centre = viewCentre();
@@ -273,8 +272,7 @@ function placeFrame() {
 }
 
 function bindPrintFrame() {
-    printFrameBtn?.addEventListener('click', placeFrame);
-    removeFrameBtn?.addEventListener('click', removeFrame);
+    printFrameBtn?.addEventListener('click', () => printFrame ? removeFrame() : placeFrame());
 }
 
 // ---------------------------------------------------------------- settings
@@ -891,7 +889,7 @@ const SHORTCUTS = [
     {keys: ['0'], label: '0', what: 'Whole map', char: true, run: () => press(document.getElementById('zoomResetBtn'))},
     {keys: ['p', 'P'], label: 'P', what: 'Settings drawer', char: true, run: () => wideLayout.matches ? press(drawerToggle) : (setSheetOpen(true), true)},
     {keys: ['b', 'B'], label: 'B', what: 'Replay bar', char: true, run: () => press(replayBarToggle)},
-    {keys: ['f', 'F'], label: 'F', what: 'Place the print frame in the middle of the view', char: true, run: () => press(printFrameBtn)},
+    {keys: ['f', 'F'], label: 'F', what: 'Show / hide the print frame', char: true, run: () => press(printFrameBtn)},
     {keys: ['Escape'], label: 'Esc', what: 'Reset the replay', run: resetByKey},
     {keys: ['?'], label: '?', what: 'This help', char: true, run: () => (shortcutsDialog.showModal(), true)}
 ].filter((s) => printFrameBtn || s.label !== 'F'); // no Print frame shortcut without the button
