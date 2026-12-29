@@ -470,7 +470,7 @@
     border-radius: .5rem;
 }
 
-/* Data actions (Refresh, Clear, Remove frame) pinned to the bottom of the scrolling drawer body. */
+/* Data actions (Refresh, Clear, print hint) pinned to the bottom of the scrolling drawer body. */
 .tracks-actions {
     position: sticky;
     bottom: 0;

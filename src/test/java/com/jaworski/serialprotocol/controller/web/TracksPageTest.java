@@ -131,7 +131,7 @@ class TracksPageTest {
         assertThat(html).contains("id=\"fromInput\"", "id=\"toInput\"", "id=\"rangeError\"", "id=\"tracksMessage\"",
                 "id=\"refreshBtn\"", "id=\"clearBtn\"", "id=\"printBtn\"",
                 "id=\"periodSlider\"", "id=\"showSilhouettes\"", "id=\"timeLabels\"", "id=\"gapInput\"",
-                "id=\"printFrameBtn\"", "id=\"removeFrameBtn\"", "id=\"konvaContainer\"",
+                "id=\"printFrameBtn\"", "id=\"konvaContainer\"",
                 "id=\"zoomInBtn\"", "id=\"drawHint\"", "id=\"i-printer\"", "aria-label=\"Zoom in\"", "id=\"zoomOutBtn\"", "id=\"zoomResetBtn\"", "id=\"scaleBarLine\"",
                 "id=\"playBtn\"", "id=\"stopBtn\"", "id=\"resetBtn\"", "id=\"speedSlider\"", "id=\"replayScrubber\"");
     }
@@ -190,7 +190,7 @@ class TracksPageTest {
                 .containsPattern("<div class=\"print-section\"[^>]*>\\s*<div class=\"tracks-rail-group\">")
                 .doesNotContain("role=\"toolbar\"");
         assertThat(rail.group(1).split("<button", -1)).as("four icons and the sheet's close button").hasSize(6);
-        for (String id : new String[] {"drawerToggle", "refreshBtn", "printFrameBtn", "printBtn", "refreshDrawerBtn", "clearBtn", "removeFrameBtn"}) {
+        for (String id : new String[] {"drawerToggle", "refreshBtn", "printFrameBtn", "printBtn", "refreshDrawerBtn", "clearBtn"}) {
             assertThat(html.split("id=\"" + id + "\"", -1)).as(id + " once").hasSize(2);
         }
         assertThat(html).contains("id=\"tracksDrawerBody\"", "Track settings</h2>");
@@ -257,10 +257,12 @@ class TracksPageTest {
     @Test
     void printNeedsAPrintFrame() throws Exception {
         assertThat(tracksHtml()).contains("Print needs a drawing and a print frame.")
-                .doesNotContain("the current view is printed");
+                .containsPattern("id=\"printFrameBtn\"[^>]*aria-pressed=\"false\"")
+                .doesNotContain("the current view is printed", "removeFrameBtn");
         assertThat(MarkupSupport.staticSource("js/tracks-script.js"))
                 .containsPattern("printBtn\\.disabled\\s*=\\s*loading\\s*\\|\\|\\s*!drawn\\s*\\|\\|\\s*!printFrame")
-                .containsPattern("printFrameBtn\\?\\.addEventListener\\('click',\\s*placeFrame\\)");
+                .containsPattern("printFrame \\? removeFrame\\(\\) : placeFrame\\(\\)")
+                .containsPattern("setAttribute\\('aria-pressed',\\s*!!printFrame\\)");
     }
 
     /**

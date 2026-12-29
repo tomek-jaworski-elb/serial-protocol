@@ -75,7 +75,7 @@ track lines in the range that did not parse — non-zero means the log format ch
 - **Settings drawer** (wide layout): a 400 px body plus a 48 px rail at the right edge, lying over the map. The rail is a
   `<nav aria-label="Track actions">` of four icon buttons: Settings (toggle, `aria-expanded`, **P**), Refresh, Print
   frame and Print (the Print group only for USER). The open drawer has a labelled Refresh (`refreshDrawerBtn`, same
-  handler), Clear and Remove frame. A closed body is `inert`. Open or closed is remembered (`drawerOpen`); both start open
+  handler) and Clear. A closed body is `inert`. Open or closed is remembered (`drawerOpen`); both start open
   on the first visit, but touch screens below about 1200 px wide (landscape tablets) start closed; a mouse window never does. Opening or closing it does not resize the
   stage: `applyInsets()` re-fits a whole-map view and re-clamps a zoomed one.
 - **Replay bar** lies over the bottom of the map and collapses to Play and the clock (**B**, remembered as
@@ -87,8 +87,9 @@ track lines in the range that did not parse — non-zero means the log format ch
   dialog while open (page behind it `inert`, closed by its button, the backdrop or Esc, never
   remembered). One exception (owner, 2026-12-22): a Refresh that draws tracks closes it, or it would hide them; after an
   empty or failed Refresh it stays open. A strip of about 3 rem under the map is left for scrolling the page with a finger.
-- **Print frame** (F) puts an A4-portrait frame in the middle of the current view, 80 % of its height at most; pressing it
-  again replaces the frame, so it also brings back one that was left off screen. Drag the frame to move it, its corners to
+- **Print frame** (F) is a toggle (`aria-pressed`, filled while on). On puts an A4-portrait frame in the middle of the
+  current view, 80 % of its height at most; off removes it, and its position and size are not kept. To bring back a frame
+  left off screen, press twice. Drag the frame to move it, its corners to
   resize it (ratio locked); a drag outside it moves the map. Print needs both a frame and a drawing.
   From the keyboard: zoom, F, then Print.
 - Silhouettes: period 0-60 s; 0 is one at every point. Otherwise they sit at clock-aligned instants
@@ -137,7 +138,7 @@ selects, the Flatpickr calendar and the dialog are ignored. Single-character key
 | Home / End | Start / end of the replay |
 | < / > | Speed -0.2 / +0.2 |
 | + (or =) / - / 0 | Zoom in / out / whole map |
-| F | Place the print frame in the middle of the view |
+| F | Show / hide the print frame |
 | Esc | Reset the replay |
 | ? | Help dialog |
 
@@ -257,7 +258,7 @@ Chrome and Firefox were exercised headless during development. In Safari and in 
 
 1. Draw the last hour of all ships.
 2. Zoom with the wheel and the buttons, pan by dragging.
-3. Place, move, resize and remove the print frame; Print is disabled without one.
+3. Turn the print frame on, move and resize it, turn it off; Print is disabled without one.
 4. Press Print: the PDF opens in a new tab named `tracks_<day>_<from>-<to>.pdf` (check the filename) with no
    pop-up warning.
 5. Check that the times on the page and in the PDF are Europe/Warsaw, also with the computer set to
