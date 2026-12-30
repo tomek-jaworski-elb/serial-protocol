@@ -6,10 +6,13 @@ import ch.qos.logback.core.read.ListAppender;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties.Hull;
 import com.jaworski.serialprotocol.dto.ModelTrackDTO;
+import com.jaworski.serialprotocol.dto.Models;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 
@@ -93,14 +96,15 @@ class NmeaOutputTest {
     }
 
     /** Kolobrzeg is 1:16, the others are 1:24: 11 kn is 2.75 kn on the lake, not 2.25. */
-    @Test
-    void theSpeedIsScaledByTheShipsOwnModelScale() throws Exception {
+    @ParameterizedTest
+    @EnumSource(Models.class)
+    void theSpeedIsScaledByTheShipsOwnModelScale(Models ship) throws Exception {
         start(false);
-        try (Socket client = connect(KOLOBRZEG)) {
+        try (Socket client = connect(ship.getId())) {
             waitForClients(1);
-            output.publish(frame(KOLOBRZEG));
+            output.publish(frame(ship.getId()));
 
-            assertThat(read(client, 1).getFirst()).contains(",E,2.75,,");
+            assertThat(read(client, 1).getFirst()).contains(ship == Models.KOLOBRZEG ? ",E,2.75,," : ",E,2.25,,");
         }
     }
 

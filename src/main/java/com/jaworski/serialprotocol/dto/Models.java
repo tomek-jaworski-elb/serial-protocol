@@ -20,7 +20,7 @@ public enum Models {
     private final int id;
     private final String name;
     private final String color;
-    /** The model is this many times shorter than the full-size ship. */
+    /** The model is this many times shorter than the full-size ship; not the drawing factor {@code scale} of ship-hulls.yml. */
     private final int modelScale;
 
     Models(int id, String name, String color, int modelScale) {

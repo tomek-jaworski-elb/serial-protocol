@@ -294,7 +294,7 @@ charts. The maker's site offers a [30-day trial on request](http://seaiq.com/ent
 | # | Output field | Source | Have it? |
 |---|---|---|---|
 | 8.1 | Latitude, longitude | `positionX` (north), `positionY` (east), formula 5.1 | direct |
-| 8.2 | Speed over ground | `abs(speed) / sqrt(24)` | direct |
+| 8.2 | Speed over ground | `abs(speed) / sqrt(scale)`: 24, Kołobrzeg 16 | direct |
 | 8.3 | True heading | `heading - 2.85`, normalised to 0-360 | direct |
 | 8.4 | Position accuracy bit | `gpsQuality` at most 10 m | direct |
 | 8.5 | Ship name, MMSI | `modelName` (1-6) | direct |
