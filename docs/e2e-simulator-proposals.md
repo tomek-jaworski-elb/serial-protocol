@@ -71,7 +71,7 @@ for each and nothing exercises them:
   float bytes are arbitrary). The serial framing then splits one frame into a short fragment and
   a remainder; the translator throws `Message length not supported` for the fragment.
 - **Glued frames** (a lost delimiter) — the `length > 27` "override message" path.
-- **Bad checksum**, **unknown prefix**, **bursts** (`threads.queue-capacity=100`, UDP
+- **Bad checksum**, **unknown prefix**, **bursts** (256 queued messages per WebSocket connection, UDP
   `MAX_CONCURRENT_DISPATCHES=256`), and **silence** (the chart's stale indicator).
 
 Ready-made fixtures: `docs/LogTerminal.txt` holds 64 real frames from all six ships (51 × 27
