@@ -28,7 +28,7 @@ class MapImageDefaultTest {
 
     @Test
     void pagesKeepTheBundledMap() throws Exception {
-        for (RequestBuilder req : new RequestBuilder[]{get("/chart"), get("/tracks").with(httpBasic("user", "user"))}) {
+        for (RequestBuilder req : new RequestBuilder[]{get("/chart"), get("/about"), get("/tracks").with(httpBasic("user", "user"))}) {
             String html = mockMvc.perform(req).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             assertThat(html).contains("type=\"image/avif\"")
                     .containsPattern("const MAP_IMAGE_URL = null").doesNotContain("/map-image?v=")

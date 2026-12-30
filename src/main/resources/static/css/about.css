@@ -1,0 +1,282 @@
+/* /about: a map that stays on the screen beside the chapters, then the course office and the authors. */
+.about {
+    --deep: #0d3b46;
+    --bank: #cbe5e3;
+    color: var(--fb-ink);
+}
+.about h1, .about h2 {
+    letter-spacing: -.03em;
+    font-weight: 700;
+    text-wrap: balance;
+    color: var(--deep);
+}
+.about h1 {
+    font-size: clamp(2.1rem, 4.4vw, 3.7rem);
+    line-height: 1.05;
+    margin: 0 0 1.5rem;
+}
+.about h2 {
+    font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+    line-height: 1.12;
+    margin: 0 0 .9rem;
+}
+.about p {
+    font-size: 1.08rem;
+    line-height: 1.6;
+    max-width: 34rem;
+    margin: 0 0 1rem;
+}
+.about-water {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: #fff;
+}
+.about-map {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: #fff;
+    border-right: 1px solid var(--bank);
+}
+#aboutShips, #aboutChart {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.about-notes {
+    position: absolute;
+    left: 1rem;
+    top: 1rem;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .4rem;
+}
+.about-note {
+    background: rgba(255,255,255,.92);
+    color: var(--deep);
+    border-radius: 6px;
+    padding: .25rem .6rem;
+    font-size: .85rem;
+}
+.about-note[hidden] {
+    display: none;
+}
+.about-ships {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: .5rem;
+    max-width: 34rem;
+    margin: .25rem 0 1rem;
+}
+.about-ships button {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 44px;
+    padding: .3rem .8rem;
+    background: #fff;
+    color: var(--fb-ink);
+    border: 1px solid #8499a0;
+    border-radius: 8px;
+    text-align: left;
+}
+.about-ships button:hover {
+    background: #eef7f8;
+}
+.about-ships button[aria-pressed=true] {
+    background: var(--deep);
+    border-color: var(--deep);
+    color: #fff;
+    font-weight: 600;
+}
+.about-swatch {
+    flex: none;
+    display: inline-block;
+    width: .8rem;
+    height: .8rem;
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,.7);
+    outline: 1px solid rgba(0,0,0,.25);
+}
+.about-player {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 34rem;
+    margin: .25rem 0 1rem;
+}
+.about-player button {
+    min-width: 5.5rem;
+    min-height: 44px;
+}
+.about-player input {
+    flex: 1;
+    height: 44px;
+}
+.about-ships button:focus-visible, .about-player button:focus-visible {
+    outline: 3px solid #1d62b8;
+    outline-offset: 2px;
+}
+.about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin: .5rem 0 1rem;
+}
+.about-status {
+    background: var(--deep);
+    color: #fff;
+    border-radius: 6px;
+    padding: .35rem .7rem;
+    font-size: .88rem;
+    font-variant-numeric: tabular-nums;
+}
+.about-step {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3rem clamp(1.25rem, 5vw, 5rem);
+}
+.about-step:first-child {
+    min-height: calc(100vh - 60px);
+}
+.about .about-open {
+    font-weight: 600;
+    color: #1d62b8;
+    text-underline-offset: .25em;
+    padding-block: .4rem;
+    align-self: flex-start;
+    display: inline-block;
+    scroll-margin-block: 1rem 5rem;
+}
+.about a:focus-visible {
+    outline: 3px solid #1d62b8;
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+.about-end a, .about-end a:focus-visible {
+    color: #fff;
+    outline-color: #fff;
+}
+.about .about-locked {
+    color: var(--fb-muted);
+}
+.about-fleet {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    gap: .5rem 1.75rem;
+}
+.about-fleet .about-swatch {
+    margin-right: .5rem;
+}
+.about-shore {
+    background: var(--bank);
+    padding: clamp(3rem, 7vw, 6rem) clamp(1.25rem, 5vw, 5rem);
+}
+.about-shore-in {
+    max-width: 1240px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: start;
+}
+.about-shore img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 18px 40px -18px rgba(13,59,70,.55);
+}
+.about-shore figcaption {
+    font-size: .88rem;
+    color: #3d5a60;
+    margin-top: .6rem;
+}
+.about-shore h3 {
+    font-size: 1.12rem;
+    font-weight: 700;
+    margin: 1.6rem 0 .3rem;
+}
+.about-shore h3 + p {
+    font-size: 1rem;
+}
+.about-end {
+    background: var(--deep);
+    color: #fff;
+    padding: clamp(3rem, 6vw, 5rem) clamp(1.25rem, 5vw, 5rem);
+}
+.about-end > div {
+    max-width: 1240px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 2rem 4rem;
+}
+.about-end h2 {
+    color: #fff;
+}
+@media (max-width: 991.98px) {
+    .about-map {
+        height: calc(100vh - var(--fb-bottom-nav-height));
+    }
+    .about-shore-in, .about-end > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .about-fleet {
+        grid-template-columns: repeat(2, max-content);
+    }
+}
+/* One column on upright screens; a phone on its side keeps the map beside the text. */
+@media (max-width: 991.98px) and (orientation: portrait), (max-width: 599.98px) {
+    .about-water {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .about-map {
+        height: 44vh;
+        border-right: 0;
+        border-bottom: 1px solid var(--bank);
+        z-index: 2;
+    }
+    .about-step, .about-step:first-child {
+        min-height: 50vh;
+        padding-block: 2.25rem;
+    }
+    .about .about-open, .about-ships button, .about-player > * {
+        scroll-margin-block: calc(44vh + 1rem) calc(var(--fb-bottom-nav-height) + 1rem);
+    }
+    /* bottom left is land; at the top the notes would cover the lake */
+    .about-notes {
+        top: auto;
+        left: .75rem;
+        bottom: .75rem;
+    }
+    .about h1 {
+        font-size: 1.75rem;
+        margin-bottom: .8rem;
+    }
+    .about p {
+        font-size: 1rem;
+    }
+    .about-step:first-child {
+        padding-top: 1.25rem;
+        justify-content: flex-start;
+    }
+    .about-actions .btn {
+        font-size: 1rem;
+    }
+}
+/* Strong zoom: a map that stays would leave no room for the text. */
+@media (max-width: 599.98px) and (max-height: 420px) {
+    .about-map {
+        position: relative;
+        height: 70vh;
+    }
+}
