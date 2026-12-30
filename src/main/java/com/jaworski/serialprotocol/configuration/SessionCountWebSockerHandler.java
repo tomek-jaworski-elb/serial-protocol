@@ -68,6 +68,9 @@ public class SessionCountWebSockerHandler extends TextWebSocketHandler {
    * <p>Closing them, rather than merely leaving them out of the count, is what keeps the registry
    * from filling up with the dead over a long uptime. The handler's own close callback then
    * removes them the ordinary way.</p>
+   *
+   * <p>Each close has its own thread: it waits for a write stuck on that page, and this is the
+   * only scheduler thread.</p>
    */
   @Scheduled(fixedDelayString = "${ws.session.silence-check}")
   public void closeSilentPages() {
@@ -77,7 +80,7 @@ public class SessionCountWebSockerHandler extends TextWebSocketHandler {
             .filter(session -> session.getUri() != null)
             .filter(session -> session.getUri().toString().contains(SessionType.SESSION_COUNT.getName()))
             .filter(session -> lastHeardFrom.getOrDefault(session.getId(), Instant.EPOCH).isBefore(cutoff))
-            .forEach(this::closeQuietly);
+            .forEach(session -> Thread.ofVirtual().start(() -> closeQuietly(session)));
   }
 
   private void closeQuietly(WebSocketSession session) {

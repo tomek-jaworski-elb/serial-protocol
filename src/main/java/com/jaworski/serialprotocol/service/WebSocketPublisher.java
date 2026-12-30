@@ -12,8 +12,8 @@ public interface WebSocketPublisher {
     void publishForAllClients(String message);
     void publishForAllClients(String message, SessionType sessionType);
     /**
-     * Like the String overload, but the message is evaluated per session at send time, inside that
-     * session's lock, so of two racing broadcasts the last one written carries the latest value.
+     * Like the String overload, but the message is evaluated per session by its single writer, just
+     * before the write, so of two racing broadcasts the last one written carries the latest value.
      */
     void publishForAllClients(Supplier<String> message, SessionType sessionType);
 

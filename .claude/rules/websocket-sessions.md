@@ -2,7 +2,6 @@
 paths:
   - "src/main/java/**/configuration/*WebSocket*.java"
   - "src/main/java/**/configuration/*Handler*.java"
-  - "src/main/java/**/configuration/ThreadPoolExecutorConfig.java"
   - "src/main/java/**/service/WSSessionManager.java"
   - "src/main/java/**/service/WebSocketPublisher.java"
   - "src/main/java/**/service/impl/WebSocketPublisher*.java"
@@ -24,11 +23,13 @@ Loaded when you touch the WebSocket configuration, handlers, publisher, `Session
 | `/heartbeat` | heartbeat tick (`ws.heartbeat.interval`) |
 | `/session` | live-map-viewer count (one connection per loaded page, from the footer; `/chart` also sends `watching`/`hidden`) |
 
-`SessionType` enum is the shared contract between Java and JS. `WebSocketConfiguration` wires one handler per channel (`RSWebsocketHandler`, `JsonWebSocketHandler`, `HeartBeatWebSocketHandler`, `SessionCountWebSockerHandler` — the typo in that class name is real). `WSSessionManager` stores connections globally; `WebSocketPublisherImpl` fans out via `ThreadPoolExecutorConfig` thread pool.
+`SessionType` enum is the shared contract between Java and JS. `WebSocketConfiguration` wires one handler per channel (`RSWebsocketHandler`, `JsonWebSocketHandler`, `HeartBeatWebSocketHandler`, `SessionCountWebSockerHandler` — the typo in that class name is real). `WSSessionManager` stores connections globally; `WebSocketPublisherImpl` fans out through one outbox per connection, kept in the connection's attributes: at most 256 waiting messages and at most one virtual thread writing them, in order. A publishing thread only enqueues. A client that is behind loses its oldest messages and is not disconnected (only `/chart` reconnects by itself); Tomcat's 20 s write timeout removes a dead one.
+
+A registered connection is written only through `WebSocketPublisher` and is never closed on a publishing or scheduler thread: both a write and a close wait for a client that has stopped reading. (Two older writes sit outside this: `/json` and `/rs` send their greeting before registering, and close a connection that sends them a message on that connection's own container thread.)
 
 Ask for the number of live map viewers with `WebSocketPublisher.liveMapViewerCount()`, never by counting the whole registry: a page holds one to three connections depending on what it displays. The count is the open `/session` connections whose `WATCHING_LIVE_MAP` attribute is true. Only `/chart` sends `watching` (on open and when the tab becomes visible) or `hidden` (tab hidden); `SessionCountWebSockerHandler` stores it and broadcasts only when the value changes. `.` changes nothing. The two payloads are a Java-to-JS contract like `SessionType`. A page shown again reconnects `/session` if it was closed meanwhile (mobile suspension, back/forward cache), and its `onopen` reports the state anew.
 
-`SessionCountWebSockerHandler` broadcasts the count to every page when a connection opens or closes. A `@Scheduled` sweep, `closeSilentPages()`, runs every `ws.session.silence-check` (30000 ms) and closes `/session` connections that have sent nothing for longer than `ws.session.silence-limit` (150s — generous because a background tab's timers are throttled to roughly once a minute). The sweep does not broadcast itself; closing a connection triggers `afterConnectionClosed`, which removes it and then broadcasts.
+`SessionCountWebSockerHandler` broadcasts the count to every page when a connection opens or closes. A `@Scheduled` sweep, `closeSilentPages()`, runs every `ws.session.silence-check` (30000 ms) and closes (each on its own virtual thread) `/session` connections that have sent nothing for longer than `ws.session.silence-limit` (150s — generous because a background tab's timers are throttled to roughly once a minute). The sweep does not broadcast itself; closing a connection triggers `afterConnectionClosed`, which removes it and then broadcasts.
 
 ## "Session" means four different things here
 Be precise about which one you mean, because conflating them is what broke the footer:
