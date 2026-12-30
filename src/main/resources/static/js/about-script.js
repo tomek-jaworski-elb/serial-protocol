@@ -111,10 +111,8 @@
         signals.setAttribute('opacity', now.signal);
         labels.setAttribute('opacity', now.labels);
         for (const ship of ships) drawShip(ship, view, scale);
-        if (viewName === 'replay') {
-            seek.value = now.at * 100;
-            play.textContent = isPlaying() ? 'Pause' : 'Play';
-        }
+        play.textContent = isPlaying() ? 'Pause' : 'Play'; // in every chapter: the button may still be on the screen
+        if (viewName === 'replay') seek.value = now.at * 100;
     }
 
     function drawShip(ship, view, scale) {

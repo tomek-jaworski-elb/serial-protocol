@@ -34,7 +34,8 @@
 .about-map {
     position: sticky;
     top: 0;
-    height: 100vh;
+    height: 100vh; /* fallback for engines without svh */
+    height: 100svh; /* 100vh is taller than what a phone shows while its address bar is visible */
     overflow: hidden;
     background: #fff;
     border-right: 1px solid var(--bank);
@@ -144,6 +145,7 @@
 }
 .about-step:first-child {
     min-height: calc(100vh - 60px);
+    min-height: calc(100svh - 60px);
 }
 .about .about-open {
     font-weight: 600;
@@ -226,6 +228,7 @@
 @media (max-width: 991.98px) {
     .about-map {
         height: calc(100vh - var(--fb-bottom-nav-height));
+        height: calc(100svh - var(--fb-bottom-nav-height));
     }
     .about-shore-in, .about-end > div {
         grid-template-columns: minmax(0, 1fr);

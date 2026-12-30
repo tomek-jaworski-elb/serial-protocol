@@ -10,8 +10,8 @@ Files involved:
 | `src/main/resources/templates/chart.html` | View template, Konva container, zoom control buttons |
 | `src/main/resources/static/js/chart-script.js` | Konva stage, layers, WebSocket handling, zoom/pan, calls `bindStagePinch()` |
 | `src/main/resources/static/js/common/stage-pinch.js` | `bindStagePinch()`, two-finger pinch (shared with `/tracks`) |
-| `src/main/resources/static/js/common/map-image.js` | `MAP_WIDTH` / `MAP_HEIGHT`, `loadMapImage()`, `mapBounds` and the zoom/pan limits (shared with `/tracks`) |
-| `src/main/resources/static/js/common/enc-chart.js` | `showMap()`: the ENC chart, or the map image when there is none (shared with `/tracks`) |
+| `src/main/resources/static/js/common/map-image.js` | `MAP_WIDTH` / `MAP_HEIGHT`, `loadMapImage()`, `mapBounds` and the zoom/pan limits (shared with `/tracks` and `/about`) |
+| `src/main/resources/static/js/common/enc-chart.js` | `showMap()`: the ENC chart, or the map image when there is none (shared with `/tracks` and `/about`) |
 | `src/main/resources/static/css/chart.css` | Container sizing, zoom controls overlay |
 | `src/main/resources/static/img/MapaSilm_2666x4000.{avif,webp,jpg}` | Lake chart raster in three formats |
 

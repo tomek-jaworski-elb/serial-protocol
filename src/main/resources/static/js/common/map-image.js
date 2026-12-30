@@ -1,4 +1,4 @@
-// The chart map raster, shared by /chart and /tracks. Plain globals, loaded before the page script.
+// The chart map raster, shared by /chart, /tracks and /about. Plain globals, loaded before the page script.
 
 // Map coordinates: positions, hulls and tracks all live in this 2666 x 4000 space.
 const MAP_WIDTH = 2666;
