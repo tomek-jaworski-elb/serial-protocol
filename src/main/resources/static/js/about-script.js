@@ -12,8 +12,14 @@
     };
     const FIRST_FOLLOWED_ID = '2';
     const RECEIVER = {x: 330, y: 960}; // by the port
-    const HULL = 'M0 -62 L15 -34 L15 58 L-15 58 L-15 -34 Z';
-    const FOLLOW_ZOOM = 4.2;
+    // Ships look as on /chart (chart-script.js): the hull of ship-hulls.yml in the scale of the map close in, an arrow of
+    // constant size on the screen where that hull is too small to see, and a fade between these two map scales.
+    const ARROW = 'M0 -6.7 L4 5.3 L0 2.7 L-4 5.3 Z'; // screen pixels
+    const ARROW_ONLY_SCALE = 0.4;
+    const HULL_ONLY_SCALE = 0.9;
+    const TRAIL_PX = 2;
+    const OUTLINE_PX = 1;
+    const FOLLOW_SCALE = 1.4; // map scale of the follow chapter on every screen; must show hulls, not arrows
     const TRACK_SHARE_PER_S = 0.22; // ships move at a steady speed
     const EASE_PER_S = 3.2;         // the camera and the fading ease out
 
@@ -68,12 +74,17 @@
 
     function createShip(button) {
         const {name, color, ship: id} = button.dataset;
-        const track = add('path', {d: ROUTES[id].path, fill: 'none', stroke: color, 'stroke-width': 13}, world);
+        const track = add('path', {d: ROUTES[id].path, fill: 'none', stroke: color}, world);
+        const {scale, shipParams} = SHIP_HULLS[id];
+        // The angles of this page are map angles, so the compass correction of the shared function is taken back.
+        const corners = computeShipVerticesForKonva(0, 0, scale, -ANGLE_CORRECTION, ...shipParams);
+        const shape = {fill: color, stroke: '#0d3b46'};
         return {
             button, name, track,
             knots: ROUTES[id].knots,
             length: track.getTotalLength(),
-            hull: add('path', {d: HULL, fill: color, stroke: '#0d3b46', 'stroke-width': 5}, world),
+            hull: add('polygon', {points: corners.join(' '), ...shape}, world),
+            arrow: add('path', {d: ARROW, ...shape, 'stroke-width': OUTLINE_PX}, world),
             signal: add('line', {stroke: '#2f7de0', 'stroke-width': 7, 'stroke-dasharray': '18 22', x2: RECEIVER.x, y2: RECEIVER.y}, signals),
             label: add('text', {'font-size': 12, 'font-weight': 600, fill: '#0d3b46', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke'}, labels)
         };
@@ -96,7 +107,7 @@
         return {
             x: stage.width() / 2,
             y: stage.height() * mix(0.5, 0.58, now.follow),
-            scale: whole * mix(1, FOLLOW_ZOOM, now.follow),
+            scale: mix(whole, FOLLOW_SCALE, now.follow),
             rotation: -(ship.angle + pan.angle) * now.follow,
             offsetX: mix(mapBounds.x + mapBounds.width / 2, ship.x + pan.x, now.follow),
             offsetY: mix(mapBounds.y + mapBounds.height / 2, ship.y + pan.y, now.follow)
@@ -118,7 +129,14 @@
     function drawShip(ship, view, scale) {
         const {x, y, along, angle} = positionOf(ship);
         const trail = Math.min(along, ship.length * now.trail);
-        ship.hull.setAttribute('transform', `translate(${x} ${y}) rotate(${angle})`);
+        const place = `translate(${x} ${y}) rotate(${angle})`;
+        const hullShare = Math.max(0, Math.min(1, (scale - ARROW_ONLY_SCALE) / (HULL_ONLY_SCALE - ARROW_ONLY_SCALE)));
+        ship.hull.setAttribute('transform', place);
+        ship.hull.setAttribute('stroke-width', OUTLINE_PX / scale);
+        ship.hull.setAttribute('opacity', hullShare);
+        ship.arrow.setAttribute('transform', `${place} scale(${1 / scale})`);
+        ship.arrow.setAttribute('opacity', 1 - hullShare);
+        ship.track.setAttribute('stroke-width', TRAIL_PX / scale);
         ship.track.setAttribute('stroke-dasharray', `0 ${along - trail} ${trail} ${ship.length}`);
         ship.signal.setAttribute('x1', x);
         ship.signal.setAttribute('y1', y);
