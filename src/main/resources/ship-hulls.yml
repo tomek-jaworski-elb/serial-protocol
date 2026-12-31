@@ -1,4 +1,4 @@
-# Hull silhouettes drawn on /chart and /tracks. One line per ship id (ids and names: dto/Models.java).
+# Hull silhouettes drawn on /chart, /tracks and /about. One line per ship id (ids and names: dto/Models.java).
 # Every ship needs all four fields; an unknown field, a missing ship or an extra id stops the start-up.
 #
 #   length  drawn hull length = length x scale map units (the map is 2666 x 4000).   0 < length <= 100

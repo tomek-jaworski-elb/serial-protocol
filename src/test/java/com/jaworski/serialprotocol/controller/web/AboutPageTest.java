@@ -84,6 +84,16 @@ class AboutPageTest {
         }
     }
 
+    /** The ships are drawn in the scale of the map, from the same sizes as on the live chart. */
+    @Test
+    void theHullsAreThoseOfTheLiveChart() throws Exception {
+        Pattern hulls = Pattern.compile("const SHIP_HULLS = .*");
+        String about = hulls.matcher(page(anonymous())).results().findFirst().orElseThrow().group();
+        assertThat(about).contains("shipParams");
+        assertThat(mockMvc.perform(get("/chart")).andReturn().getResponse().getContentAsString()).contains(about);
+        assertThat(script()).contains("SHIP_HULLS[id]", "computeShipVerticesForKonva(0, 0, scale,");
+    }
+
     /** The script looks a chapter up by its data-view; an unknown one would stop the map there. */
     @Test
     void everyChapterHasAViewAndAStatusInTheScript() throws Exception {

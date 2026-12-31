@@ -109,7 +109,8 @@
 </main>
 <footer th:replace="~{fragment::footer}"></footer>
 <script th:inline="javascript">
-    // The same two switches as on /chart, read by map-image.js and enc-chart.js below.
+    // The same hull sizes and map switches as on /chart, read by the scripts below.
+    const SHIP_HULLS = Object.freeze(JSON.parse(/*[[${shipHullsJson}]]*/ '{}'));
     const MAP_IMAGE_URL = /*[[${mapImageUrl}]]*/ null;
     const ENC_CHART = /*[[${encChart}]]*/ false;
 </script>

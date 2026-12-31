@@ -75,7 +75,6 @@ public class MapController {
         model.addAttribute("isTestEnabled", resources.isTestEnabled());
         model.addAttribute(SHIP_SMOOTHING_MS, resources.getShipPositionSmoothingMs());
         model.addAttribute(COG_MIN_SPEED_KN, resources.getCogMinSpeedKn());
-        model.addAttribute("shipHullsJson", shipHulls.browserJson());
         addMap(model);
         return "chart";
     }
@@ -83,6 +82,7 @@ public class MapController {
     /** The ships and the map under them, for the pages that draw both. */
     private void addMap(Model model) {
         model.addAttribute("shipModels", Models.values());
+        model.addAttribute("shipHullsJson", shipHulls.browserJson());
         model.addAttribute("mapImageUrl", chartMap.imageUrl());
         model.addAttribute("encChart", encChart.json().isPresent());
         model.addAttribute("encChartFailed", encChart.failure().isPresent());
