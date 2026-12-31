@@ -45,6 +45,9 @@ services:
             - "${NMEA_OUTPUT_PORT_CHERRY_LADY:-10114}:${NMEA_OUTPUT_PORT_CHERRY_LADY:-10114}"
             - "${NMEA_OUTPUT_PORT_KOLOBRZEG:-10115}:${NMEA_OUTPUT_PORT_KOLOBRZEG:-10115}"
             - "${NMEA_OUTPUT_PORT_LADY_MARIE:-10116}:${NMEA_OUTPUT_PORT_LADY_MARIE:-10116}"
+            # Data simulator (simulator/README.md § Running in WSL): its default sink udp://localhost:2222,
+            # reachable only from the Docker host itself, never from the network.
+            - "127.0.0.1:2222:2222/udp"
         networks:
           backend:
         healthcheck:

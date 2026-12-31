@@ -168,10 +168,12 @@ class ScenarioLoaderTest {
 
         Scenario sixShips = ScenarioLoader.load(SCENARIOS.resolve("six-ships.yaml"), params);
         Scenario wholeLake = ScenarioLoader.load(SCENARIOS.resolve("whole-lake.yaml"), params);
+        Scenario demoLake = ScenarioLoader.load(SCENARIOS.resolve("demo-lake.yaml"), params);
         Scenario faults = ScenarioLoader.load(SCENARIOS.resolve("faults.yaml"), params);
 
         assertEquals(6, sixShips.ships().size());
         assertEquals(6, wholeLake.ships().size());
+        assertEquals(6, demoLake.ships().size());
         assertEquals(3, faults.ships().size());
         assertEquals(7, faults.faults().size());
     }

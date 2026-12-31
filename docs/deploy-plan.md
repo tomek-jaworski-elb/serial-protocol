@@ -12,7 +12,7 @@ Usage: [`deploy/README.md`](../deploy/README.md). This is the design record; whe
 - `Dockerfile` does not build the app. It `COPY`s a prebuilt `target/serial-protocol-${VERSION}.jar` (`ARG VERSION`, kept equal to `<version>` in `pom.xml`) and `cert/server.p12`. **`cert/` is gitignored**, so the server can never build from a git checkout alone.
 - The build context is `.`, and there is no `.dockerignore`.
 - `start_docker.sh` (on master) runs `up --build --force-recreate --always-recreate-deps`. That recreates MariaDB too, so a deploy must not use it. It also stopped the stack before building, so a failed build left no app. Since this branch it builds first, never recreates MariaDB and refuses a deploy-managed folder.
-- Ports the app listens on: 443 (HTTPS), 80 and 8080 (redirect, not published), UDP 2222 (**not published**). Serial ports are opened in the container.
+- Ports the app listens on: 443 (HTTPS), 80 and 8080 (redirect, not published), UDP 2222 (**not published** at the time; `docker-compose.yml` now publishes it on `127.0.0.1` only, for the simulator on the Docker host). Serial ports are opened in the container.
 - State to keep: volume `db-data` (all business data, photos) and volume `server-logs` (`tracking.log` is the only source for `/tracks` replay).
 - Schema: the Flyway migrations (`V1__…` onwards) run at start-up with `ddl-auto=validate`. Migrations are one-way, so an old jar does not start on a migrated schema.
 
@@ -182,7 +182,7 @@ Extra commands:
 | Q2 | SSH login | Password only. Public-key auth is disabled in the client. |
 | Q3 | Docker access | The login user has Docker access. No sudo. |
 | Q4 | Server | A stack is running via `docker compose`, and its project name is adopted. The server has internet access, so the image is built on the server. `image` mode (`docker save`/`load`) is dropped. |
-| Q5 | Frames | Serial. A missing `/dev/tty*` aborts the run. Ports are unchanged (UDP 2222 stays unpublished). |
+| Q5 | Frames | Serial. A missing `/dev/tty*` aborts the run. Ports are unchanged (UDP 2222 stays unpublished; later published on `127.0.0.1` only, see `.claude/rules/deploy.md`). |
 | Q6 | Compose file | Diff, then abort; `--update-compose` overwrites. |
 | Q7 | DB backup | A dump only when migrations are pending, keeping 5. After a migration, rollback is a manual restore. |
 | Q8 | App/DB passwords, `3306:3306` | Default: unchanged in v1, a separate task. Later: `3306` is published on `127.0.0.1` only (needs a manual `mariadb` recreate, see `deploy/README.md`); the server runs `read_only`. |

@@ -288,7 +288,8 @@ scenario.
 
 **Shipped scenarios.** `simulator/scenarios/six-ships.yaml` (all six, start poses taken from
 `docs/LogTerminal.txt`, slow manoeuvres), `whole-lake.yaml` (the six spread over the map,
-longer runs), `faults.yaml` (one of each fault), and `ships.yaml` (per-ship `K`, `T`,
+longer runs), `demo-lake.yaml` (added 2026-12-31: the six on open water, for demos), `faults.yaml`
+(one of each fault), and `ships.yaml` (per-ship `K`, `T`,
 `accel-time`, with a comment saying the values were chosen by eye and accepted on screen).
 
 **`fit` subcommand — dropped.** It was to estimate `K` and `T` per ship from real
@@ -342,7 +343,8 @@ After this stage: one pull request for `simulator/`.
   with `SAN=dns:localhost,ip:127.0.0.1`, not a trust-all `SSLContext`; the committed
   `cert/server.p12` is `CN=www.example.com` without SAN.
 - Feeding the laboratory server from a laptop needs `2222:2222/udp` in `docker-compose.yml`,
-  which publishes only `8081:443` today.
+  which publishes the port on the host's loopback only today (`127.0.0.1:2222:2222/udp`, for a
+  simulator running on the Docker host, e.g. in WSL).
 
 ## Cross-cutting
 

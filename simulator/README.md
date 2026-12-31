@@ -26,6 +26,7 @@ application's pom: the application never depends on it.
 
 ```
 run-sim.bat generate --scenario simulator\scenarios\six-ships.yaml --loop
+run-sim.bat generate --scenario simulator\scenarios\demo-lake.yaml --loop
 run-sim.bat generate --scenario simulator\scenarios\whole-lake.yaml
 run-sim.bat generate --scenario simulator\scenarios\faults.yaml --duration 90s
 run-sim.bat replay --from docs\LogTerminal.txt --loop
@@ -142,7 +143,8 @@ sink. A UDP sink does not care whether anything listens: start the simulator bef
 application or restart the application mid-run, and the frames sent meanwhile are simply lost.
 
 Shipped scenarios: `six-ships.yaml` (all six from their recorded poses, slow manoeuvres,
-10 min), `whole-lake.yaml` (the six on turning circles over the whole chart, 15 min),
+10 min), `demo-lake.yaml` (the six on open water, the one to show to people, 10 min),
+`whole-lake.yaml` (the six on turning circles over the whole chart, also across the shore, 15 min),
 `faults.yaml` (one of each fault on three ships, 2 min; also the source of the application's
 `src/test/resources/frames/faults.jsonl`).
 
@@ -159,6 +161,37 @@ is exactly how the application logs and the `stdout` sink print them.
   the format of the application's fixtures in `src/test/resources/frames/`. Written at once.
 - `file://path` — the raw frames concatenated into a file (created or truncated). Written at once.
 - `stdout` — one Java array literal per line; paste it into a test or replay it later.
+
+## Running in WSL (application in Docker)
+
+When the whole stack runs in WSL 2 (Docker Engine inside the distribution, `docker compose`),
+run the simulator in WSL too. `docker-compose.yml` publishes the UDP port on the WSL loopback
+only (`127.0.0.1:2222:2222/udp`), so the simulator's default sink `udp://localhost:2222` reaches
+the container and nothing outside WSL does.
+
+In WSL, from the repository (a Windows checkout is under `/mnt/<drive>/...`), with JDK 25 on `PATH`:
+
+```bash
+cd /mnt/d/github/serial-protocol
+./mvnw clean package -Dmaven.test.skip=true          # application jar for the image
+./mvnw -f simulator/pom.xml verify                     # simulator/target/ship-sim.jar
+./start_docker.sh -d                                   # build the image, start mariadb + server
+
+java -jar simulator/target/ship-sim.jar generate --scenario simulator/scenarios/demo-lake.yaml --loop
+java -jar simulator/target/ship-sim.jar replay --from docs/LogTerminal.txt --loop
+```
+
+Open `https://localhost:8081/chart` in a Windows browser: WSL forwards TCP ports to Windows
+`localhost`. Stop the simulator with Ctrl+C, the stack with `./stop_docker.sh`.
+
+- `demo-lake.yaml` keeps all six ships on open water (10 minutes, then `--loop` starts over); it
+  is the one to show. `whole-lake.yaml` covers the whole chart, so its ships also cross the land.
+  `docs/LogTerminal.txt` is 12 seconds in which five ships stand in port and Cherry Lady moves
+  slowly.
+- Run one simulator at a time: two feeding the same ships make the tracks jump between them.
+- `run-sim.bat` on Windows does not reach the container. With WSL in its default NAT networking
+  mode, a UDP datagram sent to Windows `localhost` is not forwarded into WSL, and the port is not
+  published beyond the WSL loopback anyway.
 
 ## Watching the result
 
