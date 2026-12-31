@@ -1,5 +1,6 @@
 // Ship geometry shared by /chart and /tracks, so both draw the same hulls and place
 // positions with the same calibration. Plain globals, loaded before the page script.
+// /about needs only the calibration, for enc-chart.js; it defines no SHIP_HULLS.
 
 const mapa_x = 2.407; /// było 2.4   = kalibracja mapy
 

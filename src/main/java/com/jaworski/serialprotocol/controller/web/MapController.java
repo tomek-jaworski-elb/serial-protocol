@@ -57,6 +57,7 @@ public class MapController {
     public String about(Model model) {
         model.addAttribute(ATTRIBUTE_NAME, "about");
         model.addAttribute(ACTIVE_SESSION, webSockerService.liveMapViewerCount());
+        addMap(model);
         return "about";
     }
 
@@ -74,12 +75,17 @@ public class MapController {
         model.addAttribute("isTestEnabled", resources.isTestEnabled());
         model.addAttribute(SHIP_SMOOTHING_MS, resources.getShipPositionSmoothingMs());
         model.addAttribute(COG_MIN_SPEED_KN, resources.getCogMinSpeedKn());
-        model.addAttribute("shipModels", Models.values());
         model.addAttribute("shipHullsJson", shipHulls.browserJson());
+        addMap(model);
+        return "chart";
+    }
+
+    /** The ships and the map under them, for the pages that draw both. */
+    private void addMap(Model model) {
+        model.addAttribute("shipModels", Models.values());
         model.addAttribute("mapImageUrl", chartMap.imageUrl());
         model.addAttribute("encChart", encChart.json().isPresent());
         model.addAttribute("encChartFailed", encChart.failure().isPresent());
-        return "chart";
     }
 
     @GetMapping("/name-service")

@@ -17,7 +17,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** What {@code /chart} and {@code /tracks} tell the browser about the ENC chart: drawn, unusable, or none. */
+/** What {@code /chart}, {@code /tracks} and {@code /about} tell the browser about the ENC chart: drawn, unusable, or none. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "chart.map.file=")
 @AutoConfigureMockMvc
 class EncChartPageTest {
@@ -31,14 +31,14 @@ class EncChartPageTest {
     private EncChart encChart;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/chart", "/tracks"})
+    @ValueSource(strings = {"/chart", "/tracks", "/about"})
     void aUsableChartIsDrawnAndTheImageIsNotPreloaded(String url) throws Exception {
         chart(Optional.of(new byte[0]), Optional.empty());
         assertThat(page(url)).contains("const ENC_CHART = true").containsPattern(HIDDEN_NOTICE).doesNotContain("rel=\"preload\"");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/chart", "/tracks"})
+    @ValueSource(strings = {"/chart", "/tracks", "/about"})
     void anUnusableChartShowsTheImageAndTheNoticeWithoutTheReason(String url) throws Exception {
         chart(Optional.empty(), Optional.of("it is not a readable regular file"));
         assertThat(page(url)).contains("const ENC_CHART = false", "id=\"encChartError\"", "rel=\"preload\"")
@@ -46,7 +46,7 @@ class EncChartPageTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/chart", "/tracks"})
+    @ValueSource(strings = {"/chart", "/tracks", "/about"})
     void withoutAChartThePageIsAsBefore(String url) throws Exception {
         chart(Optional.empty(), Optional.empty());
         assertThat(page(url)).contains("const ENC_CHART = false", "rel=\"preload\"").containsPattern(HIDDEN_NOTICE);

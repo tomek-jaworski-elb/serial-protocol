@@ -71,7 +71,7 @@ class MapImageExternalTest {
 
     @Test
     void pagesPointAtTheExternalMap() throws Exception {
-        for (RequestBuilder req : new RequestBuilder[]{get("/chart"), get("/tracks").with(httpBasic("user", "user"))}) {
+        for (RequestBuilder req : new RequestBuilder[]{get("/chart"), get("/about"), get("/tracks").with(httpBasic("user", "user"))}) {
             String html = mockMvc.perform(req).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             assertThat(html).contains("/map-image?v=").doesNotContain("MapaSilm_2666x4000.avif");
         }

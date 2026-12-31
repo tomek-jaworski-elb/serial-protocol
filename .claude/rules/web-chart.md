@@ -25,6 +25,7 @@ Two MVC controller families under `controller/web`:
 
 - `MapController` — serial/realtime pages: `/` (`index`), `/terminal`, `/chart`, `/about`, `/greeting`, plus `/login`, `/logout`, `/name-service`, `/instructor-service`.
 - `UserAdminController` (`/admin/users`) and `AccountController` (`/account/password`) — `templates/admin/` and `templates/account/` follow the CRUD pattern; model `name` is `admin-users` / `account-password`; the Users entry is in `moreMenuItems`, Change password in the user menu.
+- `/about` (`templates/about.html`, `static/css/about.css`, `static/js/about-script.js`) explains the application. Its map is an illustration: invented routes per ship id (`ROUTES`, `AboutPageTest` fails when a ship has none) drawn as SVG over the same map as `/chart` (`showMap()`, `mapBounds`, the ENC chart included). Names and colours come from `Models`. What the page says about access and features is text: change it together with the rule or the feature.
 - `TracksController` — `/tracks` and its API, see "Track replay page" below.
 - `CustomDBController` — all custom-domain CRUD; `ImageController` and `PdfReportController` round it out. `MyErrorController` + `WebExceptionHandler` handle errors.
 
@@ -40,9 +41,9 @@ An optional external map (`chart.map.file`, `ChartMapProperties`, served by `Map
 ### ENC chart
 Full reference: [`docs/chart-map-view.md`](docs/chart-map-view.md) § ENC chart; decisions and measurements: [`docs/enc-map-plan.md`](docs/enc-map-plan.md). A new edition of the chart, or a chart that looks misplaced: follow [`docs/enc-chart-update.md`](docs/enc-chart-update.md); the constants in `toLake()` stay as they are.
 
-`chart.enc.file` defaults to `config/chart.000` (blank = the map image). `EncChart` reads the S-57 file once at start-up and `GET /enc-chart` serves it as JSON in lake metres; `common/enc-chart.js` draws it on both pages instead of the image. The pages call `showMap()` and never load a map themselves.
+`chart.enc.file` defaults to `config/chart.000` (blank = the map image). `EncChart` reads the S-57 file once at start-up and `GET /enc-chart` serves it as JSON in lake metres; `common/enc-chart.js` draws it on `/chart`, `/tracks` and `/about` instead of the image. The pages call `showMap()` and never load a map themselves.
 
-- **A missing or bad chart file never stops the start-up** (unlike `chart.map.file`): the map image stays, both pages show `#encChartError`, and the reason goes only to the log.
+- **A missing or bad chart file never stops the start-up** (unlike `chart.map.file`): the map image stays, all three pages show `#encChartError`, and the reason goes only to the log.
 - **Zoom and pan limits come from `mapBounds`** (`wholeMapScale()`, `clampToMap()` in `map-image.js`), never from `MAP_WIDTH`/`MAP_HEIGHT`: the ENC area is larger than the image and does not start at 0,0. Positions and calibration stay in the 2666 × 4000 space.
 - **The chart is one Konva shape that reads the canvas transform**, so it needs nothing from the stage. Its geometry is an off-screen picture that is copied per frame, stretched while the zoom changes and redrawn 250 ms later; drawing it on every frame was measured as too slow for phones.
 - **`willReadFrequently` on the label pictures is a fix, not a leftover**: without it Chrome's GPU lost parts of letters.
