@@ -186,6 +186,8 @@ bytes above 127 are damaged) and `docs/LogTerminal.txt`.
 | C. Everything x 24 | position x 24, hull about 290 m | The lake ENC no longer fits, and the motion on screen is 54 kn. Useless without a chart made for it. |
 
 3. Alarm limits have to be reduced by hand. OpenCPN warns at CPA 2 NM, more than the whole lake.
+4. **Kołobrzeg is a 1:16 model** (the owner, 2026-12-30), so its divisor is sqrt(16) = 4; the others are 1:24. Not measured: in the
+   recordings Kołobrzeg never moves. To check it, compare its `speed` with its positions during a run, as in item 1.
 
 ### 5.3 Heading
 
@@ -292,7 +294,7 @@ charts. The maker's site offers a [30-day trial on request](http://seaiq.com/ent
 | # | Output field | Source | Have it? |
 |---|---|---|---|
 | 8.1 | Latitude, longitude | `positionX` (north), `positionY` (east), formula 5.1 | direct |
-| 8.2 | Speed over ground | `abs(speed) / sqrt(24)` | direct |
+| 8.2 | Speed over ground | `abs(speed) / sqrt(scale)`: 24, Kołobrzeg 16 | direct |
 | 8.3 | True heading | `heading - 2.85`, normalised to 0-360 | direct |
 | 8.4 | Position accuracy bit | `gpsQuality` at most 10 m | direct |
 | 8.5 | Ship name, MMSI | `modelName` (1-6) | direct |

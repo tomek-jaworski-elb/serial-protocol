@@ -98,7 +98,7 @@ Aplikacja wysyła statki jako standardowy sygnał NMEA 0183 i AIS po TCP. Na por
 
 - **Podłączenie:** w programie dodaj połączenie sieciowe TCP (klient), podaj adres serwera i port, tylko odbiór. W OpenCPN: *Opcje → Połączenia*.
 - **Mapa w OpenCPN:** użyj pliku ENC pod oryginalną nazwą (`XX6ILAWA.000`), nie kopii `chart.000`.
-- **Prędkość** jest rzeczywistą prędkością modelu, czyli 4,9 raza mniejszą niż na `/chart`. `NMEA_OUTPUT_FULL_SCALE_SPEED=true` wysyła węzły pełnej skali.
+- **Prędkość** jest rzeczywistą prędkością modelu, czyli 4,9 raza mniejszą niż na `/chart` (Kołobrzeg, model 1:16: 4 razy). `NMEA_OUTPUT_FULL_SCALE_SPEED=true` wysyła węzły pełnej skali.
 - **Brak statku na mapie:** statek, który nie nadaje, nie wysyła nic, także zaraz po połączeniu. Nazwy i wymiary pojawiają się do 30 s po połączeniu.
 - **Brak połączenia:** jeśli w `logs/nmea.log` nie ma wpisu `connected`, sprawdź adres, port i firewall (domyślnie TCP 10111–10116). Jeden port przyjmuje najwyżej 16 programów.
 - **Kto jest podłączony:** `logs/nmea.log` (te same wpisy są na konsoli): adres, nazwa urządzenia, statek, czas połączenia, ilość danych i powód rozłączenia.

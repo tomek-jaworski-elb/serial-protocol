@@ -6,10 +6,13 @@ import ch.qos.logback.core.read.ListAppender;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties;
 import com.jaworski.serialprotocol.configuration.ShipHullProperties.Hull;
 import com.jaworski.serialprotocol.dto.ModelTrackDTO;
+import com.jaworski.serialprotocol.dto.Models;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 
@@ -37,6 +40,7 @@ class NmeaOutputTest {
     private static final int WARTA = 1;
     private static final int BLUE_LADY = 2;
     private static final int CHERRY_LADY = 4;
+    private static final int KOLOBRZEG = 5;
     private static final Instant START = Instant.parse("2024-05-27T07:43:06.870Z");
     private static final Map<Integer, Hull> HULLS = Map.of(
             1, new Hull(12.21, 2.0, 0.0, 2.0), 2, new Hull(13.78, 2.38, 0.0, 2.0), 3, new Hull(11.55, 1.8, 0.0, 2.0),
@@ -84,10 +88,23 @@ class NmeaOutputTest {
         start(false);
         try (Socket client = connect(WARTA)) {
             waitForClients(1);
-            output.publish(frame(5));
+            output.publish(frame(KOLOBRZEG));
 
             // Kolobrzeg is shifted to the stern: 4 m to the bow, 7 m to the stern
             assertThat(read(client, 3).get(1)).isEqualTo("!AIVDM,2,1,5,A,52vg21H000000000000dtht99`DL00000000001S0P71140Ht00000000000,0*14");
+        }
+    }
+
+    /** Kolobrzeg is 1:16, the others are 1:24: 11 kn is 2.75 kn on the lake, not 2.25. */
+    @ParameterizedTest
+    @EnumSource(Models.class)
+    void theSpeedIsScaledByTheShipsOwnModelScale(Models ship) throws Exception {
+        start(false);
+        try (Socket client = connect(ship.getId())) {
+            waitForClients(1);
+            output.publish(frame(ship.getId()));
+
+            assertThat(read(client, 1).getFirst()).contains(ship == Models.KOLOBRZEG ? ",E,2.75,," : ",E,2.25,,");
         }
     }
 
@@ -156,7 +173,7 @@ class NmeaOutputTest {
                         + "\">\\s*<appender-ref ref=\"NMEA-FILE\"/>");
     }
 
-    /** The heading sent must be the one /chart draws (D3), and the speed is scaled by the models' 1:24. */
+    /** The heading sent must be the one /chart draws (D3), and the mile of /tracks is that of the 1:24 lake chart. */
     @Test
     void theHeadingCorrectionAndTheScaleAreThoseOfTheChart() throws Exception {
         assertThat(new ClassPathResource("static/js/common/ship-geometry.js").getContentAsString(StandardCharsets.UTF_8))

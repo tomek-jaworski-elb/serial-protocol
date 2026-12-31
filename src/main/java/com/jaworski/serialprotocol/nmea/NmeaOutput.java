@@ -43,8 +43,6 @@ public class NmeaOutput implements SmartLifecycle {
     private static final Duration ACCEPT_RETRY = Duration.ofSeconds(1);
     private static final Logger LOG = LoggerFactory.getLogger(NmeaOutput.class);
 
-    /** The models are 1:24 and report full-scale knots; by Froude's law speed scales with the root of the length. */
-    private static final double SPEED_SCALE = Math.sqrt(24);
     /** The lake grid is turned by this many degrees from true north (docs/nmea-output-research.md, 5.1). */
     private static final double GRID_TURN = 11.85;
     /** What /chart adds to the reported heading to draw it in the lake grid (common/ship-geometry.js). */
@@ -111,7 +109,8 @@ public class NmeaOutput implements SmartLifecycle {
         ShipTrack track = tracks.computeIfAbsent(ship, s -> new ShipTrack());
         track.add(now, dto.getPositionX(), dto.getPositionY(), dto.getHeading());
         double[] lonLat = EncChart.toWgs84(dto.getPositionY(), dto.getPositionX());
-        double knots = Math.abs(dto.getSpeed()) / (props.fullScaleSpeed() ? 1 : SPEED_SCALE);
+        // The models report full-scale knots; by Froude's law speed scales with the root of the length
+        double knots = Math.abs(dto.getSpeed()) / (props.fullScaleSpeed() ? 1 : Math.sqrt(ship.getModelScale()));
         return new NmeaSentences.Fix(ship.getId(), now, lonLat[1], lonLat[0], knots,
                 circle(track.gridCourse() - GRID_TURN),
                 circle(dto.getHeading() + CHART_HEADING_CORRECTION - GRID_TURN),
