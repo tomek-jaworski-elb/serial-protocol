@@ -72,7 +72,8 @@ class RoleRenderingTest {
   void aStoredAdminSeesTheCrudLinksThroughTheHierarchy() throws Exception {
     assertThat(repository.findByUsername("admin").orElseThrow().getRoles()).isEqualTo("ADMIN");
     String html = page("/tracks", "admin");
-    assertThat(html).contains("/name-service", "/instructor-service", "/admin/users", "Role: Admin");
+    // href=, not the bare path: the Users and Sync entries must stay in the default menu (web.ui.sync-and-users unset)
+    assertThat(html).contains("/name-service", "/instructor-service", "href=\"/admin/users\"", "href=\"/sync\"", "Role: Admin");
   }
 
   @Test
